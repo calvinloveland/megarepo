@@ -45,7 +45,6 @@ import {
   jurisdictionNames,
 } from './lib/legality.js';
 import {
-  CASE_CRITERIA,
   CASE_SCOPES,
   FEASIBLE_EPS,
   MIN_WIN,
