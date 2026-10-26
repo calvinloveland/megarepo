@@ -498,14 +498,16 @@ by 0.05 percentile points.
 
 ![A tie for first: .44 Magnum only wins if effective range carries all the weight](images/case-tie.png)
 
-Compact case length also resolves the .380 ACP question. Across the shared
-seven criteria, 9mm Luger dominates .380 ACP: it is at least as good on every
-one and better on most. No reweighting can overcome that. But .380 ACP exists
-for small pistols, so the pistol comparison adds the dimension that explains its
-popularity. With compactness weighted, .380 ACP wins its pistol case; it still
-cannot win against all loads or all centerfire loads. That is the honest result:
-a cartridge can be the right choice for a small gun without beating 9mm on
-ballistic output.
+Compact case length also resolves the .380 ACP question. On the shared seven
+criteria, 9mm Luger beats .380 ACP on bullet weight, velocity, energy, and cost,
+and ties it on effective range; .380 ACP is newer by six years and has lower
+recoil, but those edges cannot carry it past the field. No weighting of those
+seven criteria puts .380 ACP first among all or centerfire loads. But .380 ACP
+exists for small pistols, so the pistol comparison adds the dimension that
+explains its popularity. With compactness weighted, .380 ACP wins its pistol
+case; it still cannot win against all loads or all centerfire loads. That is the
+honest result: a cartridge can be the right choice for a small gun without
+beating 9mm on ballistic output.
 
 The stored case shows what that argument actually rests on: **three of the eight
 columns** — compact case 61 %, heavier bullet 21 %, low cost 18 %. Each is
