@@ -196,6 +196,26 @@ reloading components that share the calibre groups, and writes a JSON export.
 The importer then validates and writes the catalog, so nothing reaches the app
 without passing the sourcing rules above.
 
+### Cases for boxes
+
+A box has a case of its own, solved by the same solver against the same criteria:
+`tools/build-cases.py --products` writes `data/product-cases.js` with one case per
+listing (the whole shelf, 328 boxes) and one per cartridge's listings (`.45-70`,
+`9mm`, …), and every row in the Products view carries a Case button.
+
+Two things change at box level. The comparison set is a shelf or a cartridge
+rather than a category, so `auto` prefers the shelf and narrows to the cartridge
+when the box cannot win everything. And two criteria stop mattering inside a
+cartridge scope — introduction year and case length are the same for every box of
+the same cartridge — which leaves bullet weight, velocity, energy, recoil, and
+price to argue with.
+
+The result is the honest one: 90 of the 328 boxes can win a strict case, and most
+of the rest report a closest case instead. "Prvi Partizan 55 gr Soft Point —
+closest found #3 of 15 .22-250 Rem listings" is a true statement about a box that
+is neither the cheapest nor the flattest, and the panel says so rather than
+inventing a win.
+
 What the snapshot does not have: a curated product family for every row. `line`
 is the family when the listing names one (`Gold Dot`, `HST`, `Blazer`), otherwise
 the bullet construction (`124 gr Full Metal Jacket`), and `note` keeps the

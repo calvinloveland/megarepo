@@ -452,3 +452,27 @@ twice before the greedy pass existed, which is why the pass is there.
 
 Full regeneration; `--check` reproduces the file byte-for-byte for both a base
 scope and a jurisdiction scope.
+
+### Follow-up: cases for boxes
+
+The product layer arrived after this review, and with it the last piece the review
+had listed as follow-up work: the Case feature now runs on listings as well as
+cartridges. `tools/build-cases.py --products` writes `data/product-cases.js` —
+one case per box over the whole shelf, one per cartridge's boxes — using the same
+solver, the same criteria, and the same honesty rules. `tests/product-case.test.mjs`
+pins the parity: the two criteria payloads must agree, and every stored rank and
+margin has to reproduce with the browser math over the product rows.
+
+The plumbing is a dataset switch in `app.js` (`caseContext()`), not a second
+implementation: `matchesScope()` learned that a product row belongs to its
+cartridge's scope, `lib/case.js` keeps the rank maths, and `lib/product-case.js`
+only reads the product payload.
+
+Two results worth recording. A box's comparison set is a shelf or a cartridge, so
+`auto` prefers the shelf and narrows to the cartridge when it cannot win
+everything. And inside a cartridge scope, introduction year and case length are
+constant — the same cartridge — so those criteria carry no weight, leaving bullet
+weight, velocity, energy, recoil, and price to argue with. 90 of 328 boxes win a
+strict case; the rest say "closest found #N", which is the honest answer for a box
+that is neither the cheapest nor the flattest.
+

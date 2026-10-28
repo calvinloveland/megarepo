@@ -138,8 +138,8 @@ check(
   firstProductName,
 );
 check(
-  'product rows carry no Case button',
-  (await evaluate(`document.querySelectorAll('tbody tr.row .case-btn').length`)) === 0,
+  'every product row carries a Case button',
+  (await evaluate(`document.querySelectorAll('tbody tr.row .case-btn').length`)) === PRODUCTS.length,
 );
 check(
   'an example catalog is labelled, a real one is not',
@@ -182,8 +182,8 @@ check(
   productDetail.slice(0, 80),
 );
 check(
-  'a product detail offers no Case action',
-  (await evaluate(`document.querySelectorAll('tbody tr.detail [data-case]').length`)) === 0,
+  'a product detail offers a Case action',
+  (await evaluate(`document.querySelectorAll('tbody tr.detail [data-case]').length`)) === 1,
 );
 await evaluate(`document.querySelector('tbody tr.row').click()`);
 await sleep(150);
@@ -293,6 +293,54 @@ await setView('cartridges');
 check(
   'the brand filter hides again in the cartridge view',
   (await evaluate(`document.getElementById('brand-field').hidden`)) === true,
+);
+
+/* ---------------------------- cases for boxes ---------------------------- */
+
+// A box has a case of its own: on the whole shelf, and among its own cartridge.
+// The cartridge case helpers are declared further down, so this block uses its own.
+const boxCaseStatus = () => evaluate(`document.getElementById('case-status').textContent`);
+const clearBoxCase = () => evaluate(`document.getElementById('case-clear').click()`);
+
+await setView('products');
+await sleep(200);
+const boxRow = await evaluate(`(() => {
+  const button = [...document.querySelectorAll('tbody tr.row .case-btn')].find((candidate) => {
+    const row = candidate.closest('tr.row');
+    return row?.dataset.id;
+  });
+  return button.closest('tr.row').dataset.id;
+})()`);
+await evaluate(`document.querySelector('tbody tr.row[data-id="${boxRow}"] .case-btn').click()`);
+await sleep(500);
+const boxStatus = await boxCaseStatus();
+check(
+  'a box opens its own case',
+  /#1 of \d+ .+ listings|No weighting puts it first|closest found/.test(boxStatus),
+  boxStatus,
+);
+check(
+  'a box case names the cartridge comparison set',
+  (await evaluate(`[...document.querySelectorAll('#case-scope option')].map((o) => o.value).join(',')`)).split(',').length >= 2,
+  await evaluate(`[...document.querySelectorAll('#case-scope option')].map((o) => o.value).join(',')`),
+);
+check(
+  'a box case narrows the table to its cartridge',
+  (await rowCount()) < PRODUCTS.length,
+  `${await rowCount()} of ${PRODUCTS.length} rows`,
+);
+await clearBoxCase();
+await sleep(250);
+check(
+  'clearing a box case restores the shelf',
+  (await rowCount()) === PRODUCTS.length,
+  `${await rowCount()} rows`,
+);
+await setView('cartridges');
+await sleep(250);
+check(
+  'switching views ends a box case',
+  (await evaluate(`document.getElementById('case-panel').hidden`)) === true,
 );
 
 /* --------------------------------- export --------------------------------- */

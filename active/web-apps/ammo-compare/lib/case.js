@@ -36,12 +36,14 @@ const JURISDICTION_SCOPES = new Map(
 
 /** True when a load belongs to a comparison scope. */
 export function matchesScope(row, scope) {
+  if (scope === 'all') return true;
+  // A product row belongs to its own cartridge's listing scope, and to nothing
+  // else: the category and jurisdiction sets are cartridge-level questions.
+  if (row.productId) return row.cartridgeId === scope;
   if (JURISDICTION_SCOPES.has(scope)) {
     return matchesJurisdiction(row, JURISDICTION_SCOPES.get(scope));
   }
   switch (scope) {
-    case 'all':
-      return true;
     case 'centerfire':
       return row.category !== 'rimfire';
     case 'rimfire':

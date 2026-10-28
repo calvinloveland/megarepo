@@ -22,6 +22,14 @@ import {
   csvFilename,
 } from './lib/csv.js';
 import {
+  PRODUCT_CASE_SCOPES,
+  autoProductCase,
+  productCriteriaFor,
+  productResult,
+  productScopeOptions,
+  rankProductCase,
+} from './lib/product-case.js';
+import {
   PRODUCT_ROWS,
   CATALOG_IS_FIXTURE,
   CATALOG_STATS,
@@ -90,14 +98,45 @@ const state = {
   caseMode: null,
 };
 
-/** Percentile scores are recomputed once per comparison scope, then reused. */
+/** Percentile scores are recomputed once per (dataset, scope), then reused. */
 const CASE_PERCENTILES = new Map();
-function casePercentiles(scope) {
-  if (!CASE_PERCENTILES.has(scope)) {
-    CASE_PERCENTILES.set(scope, percentileScores(ROWS, scope));
+function casePercentiles(scope, dataset = 'cartridges') {
+  const key = `${dataset}:${scope}`;
+  if (!CASE_PERCENTILES.has(key)) {
+    CASE_PERCENTILES.set(key, percentileScores(caseRows(dataset), scope));
   }
-  return CASE_PERCENTILES.get(scope);
+  return CASE_PERCENTILES.get(key);
 }
+
+/** The rows a dataset's cases are solved over. */
+function caseRows(dataset) {
+  return dataset === 'products' ? PRODUCT_VIEW_ROWS : ROWS;
+}
+
+/**
+ * Everything the case panel needs, bound to the dataset the case belongs to.
+ *
+ * Cartridge cases and product cases share the solver and the criteria but not the
+ * payload, so the panel reads through this instead of importing one of them
+ * directly.
+ */
+function caseContext() {
+  const dataset = state.caseMode?.dataset ?? 'cartridges';
+  const products = dataset === 'products';
+  return {
+    dataset,
+    rows: caseRows(dataset),
+    scopes: products ? PRODUCT_CASE_SCOPES : CASE_SCOPES,
+    result: products ? productResult : resultFor,
+    auto: products ? autoProductCase : autoCaseFor,
+    options: products ? productScopeOptions : scopeOptionsFor,
+    criteria: products ? productCriteriaFor : criteriaForScope,
+    percentiles: (scope) => casePercentiles(scope, dataset),
+  };
+}
+
+/** A row's key in its case payload: products are keyed by product id. */
+const caseKey = (row) => row.productId ?? row.id;
 
 /** The jurisdiction currently filtering the table, or null for no filter. */
 const legalJurisdiction = () =>
@@ -372,14 +411,15 @@ function matchesQuery(r, q) {
 
 function visibleRows() {
   if (state.caseMode) {
+    const ctx = caseContext();
     const { id, scope } = state.caseMode;
-    const result = resultFor(id, scope);
+    const result = ctx.result(id, scope);
     if (!result) return [];
     // The case owns the ordering, and the panel's own ranking is the only order
     // that matches the rank it reports. The selected row is deliberately *not*
     // floated above rows that score the same: a tie is not a win, and the table
     // must not look like one. The panel names the tied loads instead.
-    const ranking = rankCase(ROWS, scope, result.weights, id, casePercentiles(scope));
+    const ranking = rankCase(ctx.rows, scope, result.weights, id, ctx.percentiles(scope));
     return ranking ? ranking.sorted.map((entry) => entry.row) : [];
   }
 
@@ -427,13 +467,9 @@ function rowHtml(r) {
         aria-expanded="${open}" aria-controls="detail-${r.id}">
       <th scope="row" class="load">
         <span class="load-main">
-          <span class="load-name">${r.productId ? `${escapeHtml(r.brand)} ${escapeHtml(r.name)}` : r.name}</span><span class="cat">${r.category}</span>${
-            r.productId
-              ? ''
-              : `<button type="button" class="case-btn${cased ? ' is-active' : ''}" data-case="${r.id}"
-                  title="Make the case for ${escapeHtml(r.name)}"
-                  aria-label="Make the case for ${escapeHtml(r.name)}">Case</button>`
-          }${lawBadge}${listingBadge(r)}
+          <span class="load-name">${r.productId ? `${escapeHtml(r.brand)} ${escapeHtml(r.name)}` : r.name}</span><span class="cat">${r.category}</span><button type="button" class="case-btn${cased ? ' is-active' : ''}" data-case="${r.id}"
+                  title="Make the case for ${escapeHtml(r.productId ? `${r.brand} ${r.name}` : r.name)}"
+                  aria-label="Make the case for ${escapeHtml(r.productId ? `${r.brand} ${r.name}` : r.name)}">Case</button>${lawBadge}${listingBadge(r)}
         </span>
         ${r.productId ? productSubline(r) : loadSubline(r)}
       </th>
@@ -620,13 +656,9 @@ function detailHtml(r) {
           <dt>Notes</dt>
           <dd>${r.notes}</dd>
         </dl>
-        ${
-          r.productId
-            ? ''
-            : `<div class="detail-actions">
-          <button type="button" class="case-btn case-btn-wide" data-case="${r.id}">Make the case for this load</button>
-        </div>`
-        }
+        <div class="detail-actions">
+          <button type="button" class="case-btn case-btn-wide" data-case="${r.id}">Make the case for ${r.productId ? 'this box' : 'this load'}</button>
+        </div>
         ${listingsHtml(r)}
         ${trajectoryHtml(r)}
       </td>
@@ -670,9 +702,10 @@ function renderSortIndicators() {
 
 function renderSummary(rows) {
   if (state.caseMode) {
-    const row = ROWS.find((r) => r.id === state.caseMode.id);
-    const result = resultFor(state.caseMode.id, state.caseMode.scope);
-    const meta = CASE_SCOPES[state.caseMode.scope];
+    const ctx = caseContext();
+    const row = ctx.rows.find((candidate) => candidate.id === state.caseMode.id);
+    const result = row ? ctx.result(caseKey(row), state.caseMode.scope) : null;
+    const meta = ctx.scopes[state.caseMode.scope];
     const verdict = result?.feasible
       ? 'ranked #1'
       : result?.thin
@@ -714,16 +747,24 @@ function renderSummary(rows) {
 
 /* ------------------------------- the case ------------------------------ */
 
-function startCase(id) {
-  // Cases are solved per cartridge, so a product row has no case of its own.
-  if (state.view !== 'cartridges') return;
-  const auto = autoCaseFor(id);
+function startCase(id, dataset = 'cartridges') {
+  const products = dataset === 'products';
+  const ctx = {
+    ...caseContext(),
+    result: products ? productResult : resultFor,
+    auto: products ? autoProductCase : autoCaseFor,
+  };
+  // The button carries the row id; the payload is keyed by product id.
+  const key = products ? id.replace(/^product:/, '') : id;
+  const auto = ctx.auto(key);
   if (!auto) return;
   // A jurisdiction filter is a question about what the reader may own, so the
   // case starts in that set when the load is legal there. Otherwise the usual
-  // auto scope (all -> ignition -> category) applies.
-  const jurisdictionScope = state.jurisdiction === 'all' ? null : state.jurisdiction.toLowerCase();
-  const inJurisdiction = jurisdictionScope ? resultFor(id, jurisdictionScope) : null;
+  // auto scope (all -> ignition -> category, or the shelf -> cartridge for a
+  // box) applies.
+  const jurisdictionScope =
+    products || state.jurisdiction === 'all' ? null : state.jurisdiction.toLowerCase();
+  const inJurisdiction = jurisdictionScope ? ctx.result(key, jurisdictionScope) : null;
   const previous = state.caseMode?.previous ?? {
     query: state.query,
     category: state.category,
@@ -731,7 +772,12 @@ function startCase(id) {
     sortKey: state.sortKey,
     sortDir: state.sortDir,
   };
-  state.caseMode = { id, scope: inJurisdiction ? jurisdictionScope : auto.scope, previous };
+  state.caseMode = {
+    dataset,
+    id,
+    scope: inJurisdiction ? jurisdictionScope : auto.scope,
+    previous,
+  };
   // The case owns the comparison set, so the ordinary filters are paused and
   // cleared. They are restored by Clear case. A jurisdiction filter is cleared
   // too: the stored weights were solved over the whole scope, so narrowing the
@@ -789,7 +835,8 @@ const scopeNoun = (meta) => {
  * rather than claiming it.
  */
 function essentialFactors(id, scope, weights) {
-  const percentiles = casePercentiles(scope);
+  const ctx = caseContext();
+  const percentiles = ctx.percentiles(scope);
   return weights
     .map((weight, index) => ({ weight, index }))
     .filter((entry) => entry.weight >= 1e-6)
@@ -799,7 +846,7 @@ function essentialFactors(id, scope, weights) {
       const total = trial.reduce((sum, value) => sum + value, 0);
       if (total <= 0) return { index, keeps: false };
       const ranking = rankCase(
-        ROWS,
+        ctx.rows,
         scope,
         trial.map((value) => value / total),
         id,
@@ -820,11 +867,13 @@ function nameList(names, limit = 3) {
 }
 
 function caseNote(row, scope, result, ranking) {
-  const meta = CASE_SCOPES[scope];
-  const criteria = criteriaForScope(scope);
-  const anyFeasible = scopeOptionsFor(row.id).some(
-    (option) => resultFor(row.id, option.scope)?.feasible,
-  );
+  const ctx = caseContext();
+  const key = caseKey(row);
+  const meta = ctx.scopes[scope];
+  const criteria = ctx.criteria(scope);
+  const anyFeasible = ctx
+    .options(key)
+    .some((option) => ctx.result(key, option.scope)?.feasible);
   const used = criteria.filter((criterion, index) => result.weights[index] >= 1e-6);
   const usedList = used.map((criterion) => criterion.label.toLowerCase());
   const factors =
@@ -905,12 +954,12 @@ function caseNote(row, scope, result, ranking) {
       `${factors}${loadBearing}${gap}${narrow}`
     );
   }
-  const all = resultFor(row.id, 'all');
+  const all = ctx.result(key, 'all');
   const ignition = row.category === 'rimfire' ? 'rimfire' : 'centerfire';
-  const ignitionResult = resultFor(row.id, ignition);
+  const ignitionResult = ctx.result(key, ignition);
   if (all && !all.feasible) {
     return (
-      `No weighting puts it first against all ${CASE_SCOPES.all.count} loads. ` +
+      `No weighting puts it first against all ${ctx.scopes.all.count} ${ctx.dataset === 'products' ? 'listings' : 'loads'}. ` +
       `This case narrows the field to ${scopeNoun(meta)}. ${factors}${loadBearing}${gap}${narrow}`
     );
   }
@@ -934,20 +983,22 @@ function renderCasePanel() {
   els.table.classList.toggle('case-mode', Boolean(active));
   if (!active) return;
 
-  const row = ROWS.find((r) => r.id === active.id);
-  const result = resultFor(active.id, active.scope);
-  if (!row || !result) return;
-  const meta = CASE_SCOPES[active.scope];
+  const ctx = caseContext();
+  const row = ctx.rows.find((candidate) => candidate.id === active.id);
+  if (!row) return;
+  const result = ctx.result(caseKey(row), active.scope);
+  if (!result) return;
+  const meta = ctx.scopes[active.scope];
   const ranking = rankCase(
-    ROWS,
+    ctx.rows,
     active.scope,
     result.weights,
     active.id,
-    casePercentiles(active.scope),
+    ctx.percentiles(active.scope),
   );
 
-  els.caseName.textContent = row.name;
-  els.caseScope.innerHTML = scopeOptionsFor(row.id)
+  els.caseName.textContent = row.productId ? `${row.brand} ${row.name}` : row.name;
+  els.caseScope.innerHTML = ctx.options(caseKey(row))
     .map(
       (option) =>
         `<option value="${option.scope}"${option.scope === active.scope ? ' selected' : ''}>` +
@@ -979,7 +1030,7 @@ function renderCasePanel() {
 
   // The generator solves for the fewest columns that can make the argument, so
   // the panel leads with those and lists the rest as unused.
-  const ordered = criteriaForScope(active.scope)
+  const ordered = ctx.criteria(active.scope)
     .map((criterion, index) => ({
       ...criterion,
       weight: result.weights[index],
@@ -1152,7 +1203,7 @@ els.rows.addEventListener('click', (e) => {
   if (caseButton) {
     e.preventDefault();
     e.stopPropagation();
-    startCase(caseButton.dataset.case);
+    startCase(caseButton.dataset.case, state.view === 'products' ? 'products' : 'cartridges');
     return;
   }
   const row = e.target.closest('tr.row');

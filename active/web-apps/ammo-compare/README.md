@@ -31,7 +31,7 @@ side by side, with muzzle energy, power factor, effective range, and trajectory
   snapshot** from wikiarms.com (22 cartridges, 60 brands, every price dated), and
   `tools/fetch-listings.mjs` + `tools/import-products.mjs` refresh it. A price can
   never exist without a source and a date; a fixture catalog is labelled as one.
-- **Make the case:** every row has a Case action that finds the **fewest**
+- **Make the case:** every row — cartridge *or* box — has a Case action that finds the **fewest**
   numeric columns that can still put the selected load first — year, bullet
   weight, velocity, energy, effective range, recoil, and cost, plus compact case
   length for pistol comparisons — and sorts the comparison set by the weighted
@@ -40,7 +40,8 @@ side by side, with muzzle energy, power factor, effective range, and trajectory
   centerfire/rimfire and then the load's category, and reports the closest case
   found when no weighting can win — naming the loads it only ties with. Start one
   while the jurisdiction filter is active and the case runs inside that set
-  (“best load I may legally own in Mexico”).
+  (“best load I may legally own in Mexico”); in the Products view it runs on the
+  shelf or on that cartridge's boxes.
 - Toggle imperial (grains · fps · ft·lb) and metric (g · m/s · J) units.
 - Cost is priced only for current commercial loads; obsolete, surplus, and
   collector cartridges are left blank instead of given an invented figure.

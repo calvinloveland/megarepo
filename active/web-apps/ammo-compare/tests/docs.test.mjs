@@ -23,6 +23,7 @@ import { ballisticProfile } from '../lib/trajectory.js';
 import { recoilProfile } from '../lib/recoil.js';
 import { matchesJurisdiction } from '../lib/legality.js';
 import { CATALOG_IS_FIXTURE, CATALOG_STATS, PRODUCTS } from '../lib/products.js';
+import { PRODUCT_CASES } from '../lib/product-case.js';
 import {
   CASE_SCOPES,
   CASES,
@@ -303,4 +304,15 @@ test('the export contract is documented', () => {
 test('the price-spread behaviour is documented', () => {
   says(DOC, 'cheapest per round first');
   says(DOC, 'under a header that states the market in one line');
+});
+
+test('the box-case claims match the payload', () => {
+  says(DOC, '`tools/build-cases.py --products` writes `data/product-cases.js`');
+  says(DOC, 'every row in the Products view carries a Case button');
+  const feasible = Object.values(PRODUCT_CASES).filter((entry) => entry.scopes[entry.auto]?.feasible).length;
+  says(
+    DOC,
+    `${feasible} of the ${Object.keys(PRODUCT_CASES).length} boxes can win a strict case`,
+    'box case feasibility',
+  );
 });
