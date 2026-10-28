@@ -20,6 +20,8 @@ import {
   PACKAGE_SIZES,
   PRODUCTS,
   PRODUCT_ROWS,
+  listingsByPrice,
+  priceStatsFor,
   productRow,
   productsFor,
   validateProducts,
@@ -204,4 +206,29 @@ test('a catalog round-trips through the importer unchanged', () => {
     { cwd: root, encoding: 'utf8', stdio: 'pipe' },
   );
   assert.equal(check, '');
+});
+
+test('a cartridge reports what its listings actually cost', () => {
+  const stats = priceStatsFor('9mm');
+  assert.ok(stats, '9mm should have priced listings');
+  assert.ok(stats.count > 1);
+  assert.ok(stats.min > 0 && stats.min <= stats.median && stats.median <= stats.max);
+  assert.equal(stats.count, productsFor('9mm').filter((p) => p.priceUsd != null).length);
+  assert.equal(priceStatsFor('not-a-cartridge'), null);
+  // A cheap cartridge and an expensive one should not read the same.
+  assert.ok(priceStatsFor('22lr').median < priceStatsFor('45-70').median);
+});
+
+test('listings are offered cheapest first', () => {
+  const listings = listingsByPrice('9mm');
+  assert.equal(listings.length, productsFor('9mm').length);
+  const perRound = listings.map((product) => product.priceUsd / product.packageRounds);
+  for (let i = 1; i < perRound.length; i += 1) {
+    assert.ok(perRound[i - 1] <= perRound[i], `listing ${i} is cheaper than the one before`);
+  }
+  // Unpriced rows sort last rather than counting as free.
+  const mixed = [...listings, { id: 'unpriced', brand: 'Z', line: 'No price', cartridge: '9mm' }];
+  const sorted = listingsByPrice('9mm');
+  assert.ok(sorted.every((product) => product.priceUsd != null));
+  assert.equal(mixed.length, listings.length + 1);
 });

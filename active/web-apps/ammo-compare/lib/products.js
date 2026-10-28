@@ -57,6 +57,39 @@ export function productsFor(cartridgeId) {
 }
 
 /**
+ * What this cartridge actually costs, per round, across the listings captured.
+ *
+ * A median and a spread say more than a single number: `9mm` at $0.20–$0.22 is a
+ * different market from `.45-70` at $1.54–$1.71. Returns null when nothing priced
+ * is known, so callers show a dash rather than a zero.
+ */
+export function priceStatsFor(cartridgeId) {
+  const prices = productsFor(cartridgeId)
+    .filter((product) => product.priceUsd != null && product.packageRounds)
+    .map((product) => product.priceUsd / product.packageRounds)
+    .sort((a, b) => a - b);
+  if (prices.length === 0) return null;
+  const middle = Math.floor(prices.length / 2);
+  return {
+    count: prices.length,
+    min: prices[0],
+    median:
+      prices.length % 2 === 0 ? (prices[middle - 1] + prices[middle]) / 2 : prices[middle],
+    max: prices[prices.length - 1],
+  };
+}
+
+/** Listings for a cartridge, cheapest per round first — the order a buyer reads. */
+export function listingsByPrice(cartridgeId) {
+  return [...productsFor(cartridgeId)].sort((a, b) => {
+    const left = a.priceUsd != null && a.packageRounds ? a.priceUsd / a.packageRounds : Infinity;
+    const right = b.priceUsd != null && b.packageRounds ? b.priceUsd / b.packageRounds : Infinity;
+    if (left !== right) return left - right;
+    return a.brand.localeCompare(b.brand) || a.line.localeCompare(b.line);
+  });
+}
+
+/**
  * A product as a table row: the cartridge's geometry and metadata, the product's
  * identity, and ballistics derived from the product's own bullet weight and
  * velocity where it has one.

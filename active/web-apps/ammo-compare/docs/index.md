@@ -151,11 +151,13 @@ was captured; otherwise the cell shows a dash and the detail row says “no list
 captured”.
 
 The two views are joined both ways. A cartridge row with listings carries a count
-badge (`4 listings`), and its detail row lists them — brand, line, bullet,
-velocity, energy, price — with two honest markers: `from cartridge` on a velocity
-the manufacturer did not publish for that line, and `no listing captured` where
-the box is known but its price is not. A cartridge with no imported products says
-so and points at the importer instead of showing an empty table.
+badge (`15 listings`), and its detail row lists them cheapest per round first —
+brand, line, bullet, velocity, energy, price — under a header that states the
+market in one line: `Listings (15) $0.20–$0.22/rd · median $0.21`. Two honest
+markers ride along: `from cartridge` on a velocity the manufacturer did not
+publish for that line, and `no listing captured` where the box is known but its
+price is not. A cartridge with no imported products says so and points at the
+importer instead of showing an empty table.
 
 ![The products view, filtered to Federal](images/products.png)
 

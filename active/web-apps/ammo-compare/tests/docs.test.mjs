@@ -299,3 +299,8 @@ test('the export contract is documented', () => {
   says(DOC, 'Headers carry their unit');
   says(DOC, 'A missing value is an empty cell, never a zero or `NaN`');
 });
+
+test('the price-spread behaviour is documented', () => {
+  says(DOC, 'cheapest per round first');
+  says(DOC, 'under a header that states the market in one line');
+});

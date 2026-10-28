@@ -238,6 +238,22 @@ check(
   firstListing.includes('$') && firstListing.includes('/rd'),
   firstListing.replace(/\s+/g, ' ').slice(0, 90),
 );
+check(
+  'the listings header states the price spread',
+  /\$[\d.]+–\$[\d.]+\/rd · median \$[\d.]+/.test(
+    await evaluate(`document.querySelector('tbody tr.detail .listings h3')?.textContent ?? ''`),
+  ),
+  await evaluate(`document.querySelector('tbody tr.detail .listings h3')?.textContent ?? ''`),
+);
+check(
+  'listings are ordered cheapest first',
+  (await evaluate(`(() => {
+    const prices = [...document.querySelectorAll('tbody tr.detail .listings tbody tr')]
+      .map((row) => Number((row.lastElementChild.textContent.match(/\\$([0-9.]+)/) ?? [])[1] ?? NaN))
+      .filter((value) => !Number.isNaN(value));
+    return prices.every((value, index) => index === 0 || prices[index - 1] <= value);
+  })()`)) === true,
+);
 await evaluate(`document.querySelector('tbody tr.row[data-id="9mm"]').click()`);
 await sleep(200);
 

@@ -27,6 +27,8 @@ import {
   CATALOG_STATS,
   productRow,
   productsFor,
+  listingsByPrice,
+  priceStatsFor,
 } from './lib/products.js';
 import {
   JURISDICTIONS,
@@ -219,7 +221,8 @@ function productSubline(r) {
  * because "no price recorded" and "cheap" are different claims.
  */
 function listingsHtml(r) {
-  const listings = r.productId ? [] : productsFor(r.id);
+  // Cheapest first: the first row is the answer to "what does this cost?".
+  const listings = r.productId ? [] : listingsByPrice(r.id);
   if (listings.length === 0) {
     return `
       <div class="listings is-empty">
@@ -252,9 +255,15 @@ function listingsHtml(r) {
         </tr>`;
     })
     .join('');
+  const stats = priceStatsFor(r.id);
+  const spread = stats
+    ? ` <span class="listings-spread">${fmtCost(stats.min)}–${fmtCost(stats.max)}/rd · median ${fmtCost(
+        stats.median,
+      )}</span>`
+    : '';
   return `
       <div class="listings">
-        <h3>Listings (${listings.length})</h3>
+        <h3>Listings (${listings.length})${spread}</h3>
         <table>
           <thead>
             <tr><th scope="col">Brand</th><th scope="col">Line</th><th scope="col">Bullet</th><th scope="col">Velocity</th><th scope="col">Energy</th><th scope="col">Price</th></tr>
@@ -262,10 +271,10 @@ function listingsHtml(r) {
           <tbody>${rows}</tbody>
         </table>
         <p class="listings-note">
-          Prices exist only where a listing was captured; a dash means the box is
-          known but its price is not. “From cartridge” marks a velocity the
-          manufacturer did not publish for this line, so the cartridge's reference
-          figure is shown instead.
+          Cheapest per round first. Prices exist only where a listing was
+          captured; a dash means the box is known but its price is not. “From
+          cartridge” marks a velocity the manufacturer did not publish for this
+          line, so the cartridge's reference figure is shown instead.
         </p>
       </div>`;
 }
