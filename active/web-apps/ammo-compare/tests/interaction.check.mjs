@@ -115,9 +115,10 @@ const setView = async (view) => {
   await sleep(300);
 };
 const productCartridges = new Set(PRODUCTS.map((product) => product.cartridge));
-const pistolProducts = PRODUCTS.filter((product) =>
-  ['9mm', '380acp', '45acp'].includes(product.cartridge),
-).length;
+const pistolCartridges = new Set(
+  AMMO.filter((load) => load.category === 'pistol').map((load) => load.id),
+);
+const pistolProducts = PRODUCTS.filter((product) => pistolCartridges.has(product.cartridge)).length;
 
 await setView('products');
 check(
@@ -141,9 +142,10 @@ check(
   (await evaluate(`document.querySelectorAll('tbody tr.row .case-btn').length`)) === 0,
 );
 check(
-  'the fixture catalog is labelled',
-  CATALOG_IS_FIXTURE === false ||
-    (await evaluate(`document.getElementById('catalog-notice').hidden`)) === false,
+  'an example catalog is labelled, a real one is not',
+  CATALOG_IS_FIXTURE === false
+    ? (await evaluate(`document.getElementById('catalog-notice').hidden`)) === true
+    : (await evaluate(`document.getElementById('catalog-notice').hidden`)) === false,
 );
 
 const filterProducts = (query) =>
@@ -219,16 +221,22 @@ check(
     nineListings,
   `${await evaluate(`document.querySelectorAll('tbody tr.detail .listings tbody tr').length`)} vs ${nineListings}`,
 );
+const nineInherited = PRODUCTS.filter(
+  (product) => product.cartridge === '9mm' && product.velocityFps == null,
+).length;
 check(
   'inherited velocities are labelled as such',
   (await evaluate(`document.querySelectorAll('tbody tr.detail .listings-tag.is-inherited').length`)) ===
-    nineListings,
+    nineInherited,
+  `${await evaluate(`document.querySelectorAll('tbody tr.detail .listings-tag.is-inherited').length`)} vs ${nineInherited}`,
+);
+const firstListing = await evaluate(
+  `document.querySelector('tbody tr.detail .listings tbody tr')?.textContent ?? ''`,
 );
 check(
-  'an uncaptured price says so rather than showing a number',
-  (await evaluate(`document.querySelector('tbody tr.detail .listings tbody tr')?.textContent ?? ''`)).includes(
-    'no listing captured',
-  ),
+  'a captured price shows a per-round figure',
+  firstListing.includes('$') && firstListing.includes('/rd'),
+  firstListing.replace(/\s+/g, ' ').slice(0, 90),
 );
 await evaluate(`document.querySelector('tbody tr.row[data-id="9mm"]').click()`);
 await sleep(200);

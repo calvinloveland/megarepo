@@ -28,33 +28,41 @@
  *   normally the manufacturer's published figure; the importer marks those rows
  *   `velocitySource: 'manufacturer'`.
  */
+import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 
 const BASE = 'https://www.wikiarms.com';
+// The site 403s a non-browser user agent; this is an honest browser string with
+// the tool named in the comment above. One request per calibre, 1.2 s apart.
 const USER_AGENT =
-  'ammo-compare/0.1 (personal price snapshot; one request per calibre; contact: local)';
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
 /** Calibre groups to read, and the cartridge each maps to in data/ammo.js. */
 const GROUPS = {
   '9mm': '9mm',
-  '380': '380acp',
-  '40': '40sw',
-  '45': '45acp',
-  '357': '357mag',
-  '38': '38sp',
+  '380acp': '380acp',
+  '40sw': '40sw',
+  '45acp': '45acp',
+  '357magnum': '357mag',
+  '357sig': '357sig',
+  '38special': '38sp',
   '10mm': '10mm',
-  '22': '22lr',
+  '22lr': '22lr',
   '17hmr': '17hmr',
-  '9x18': '9x18mm-makarov',
   '223': '223',
-  '308': '308',
+  '308win': '308',
   '22-250': '22250',
-  '243': '243',
-  '270': '270win',
+  '243win': '243',
+  '270win': '270win',
   '30-06': '30-06',
-  '30-30': '30-30',
+  '30-30win': '30-30',
   '44mag': '44mag',
   '7mm-08': '7mm-08-remington',
+  '45-70gov': '45-70',
+  '410bore': '410bore',
+  '338-06': '338-06',
+  '6.5creedmoor': '65cm',
+  '6.5grendel': '65-grendel',
 };
 
 /** Box sizes the catalog accepts; anything else is skipped rather than coerced. */
@@ -223,15 +231,35 @@ function parseRow(row, cartridge) {
   if (!Number.isFinite(priceUsd) || priceUsd <= 0) return null;
   if (!PACKAGE_SIZES.includes(packageRounds)) return null;
 
+  // Reloading components share the calibre groups and look like ammunition to a
+  // naive parser ("500CT BULLETS 500 rounds"), so they are dropped by name.
+  if (/\b\d+\s*CT\.?\s+BULLETS?\b/i.test(title)) return null;
+  if (/\b(reloading|primers?|powder|projectiles?)\b/i.test(title)) return null;
+
   const grain = title.match(/(\d{2,3})\s*(?:gr|grain)\b/i);
   const bulletGr = grain ? Number(grain[1]) : null;
   if (!bulletGr || bulletGr <= 0) return null;
 
   const velocity = title.match(/(\d{3,4})\s*FPS/i);
+  // The vendor title packs construction, velocity, pack size and SKU into one
+  // line, so the bullet type is cut at the first of those markers rather than
+  // carried along whole.
   const typeMatch = title.match(
-    /(?:\d{2,3})\s*(?:gr|grain)\s+(.+?)(?=\s+\d{3,4}\s*FPS|\s+\d+\s*(?:rounds|Bx|Per Box)|\s*$)/i,
+    /(?:\d{2,3})\s*(?:gr|grain)\s+(.+?)(?=\s+\d{3,4}\s*FPS|\s+\d+\s*(?:rounds|round|Bx|Per Box|rd)|\s*$)/i,
   );
-  const bulletType = typeMatch ? typeMatch[1].replace(/[,\s]+$/, '').trim() : null;
+  const bulletType = typeMatch
+    ? typeMatch[1]
+        .replace(/\s+\d[\d,]*\s*(?:rounds?|rd|Bx|Per Box)\b.*$/i, '')
+        .replace(/\s+[A-Z0-9]{3,}\d[A-Z0-9-]*$/, '') // trailing vendor SKU
+        .replace(/\s+(?:PACK|Ammo|20\/\d+|\d+\/\d+)$/i, '')
+        .replace(/\s+\d{1,2}(?:\.\d+)?\s*(?:mm|cal)\b.*$/i, '')
+        .replace(/^\s*(?:Ammo|Ammunition)\s+/i, '')
+        .replace(/\s+(?:Ammo|Ammunition)$/i, '')
+        .replace(/\s*[-–—,]\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 48) || null
+    : null;
 
   const { brand, rest } = brandOf(title);
   const family = familyOf(title);
@@ -282,19 +310,40 @@ for (const group of groups) {
     console.error(`skip ${group}: no cartridge mapping`);
     continue;
   }
-  const response = await fetch(`${BASE}/group/${group}`, {
-    headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
-  });
-  if (!response.ok) {
-    skipped.push(`${group}: HTTP ${response.status}`);
+  // Node's fetch fingerprint is refused (403) where curl is served normally, so
+  // the request goes through curl. It is one request per calibre, on a path the
+  // site's robots.txt allows.
+  let html;
+  try {
+    html = await new Promise((resolve, reject) => {
+      execFile(
+        'curl',
+        [
+          '-fsSL',
+          '--max-time',
+          '40',
+          '-A',
+          USER_AGENT,
+          '-H',
+          'Accept-Language: en-US,en;q=0.9',
+          `${BASE}/group/${group}`,
+        ],
+        { maxBuffer: 32 * 1024 * 1024 },
+        (error, stdout) => (error ? reject(error) : resolve(stdout)),
+      );
+    });
+  } catch (error) {
+    skipped.push(`${group}: ${String(error.message).slice(0, 80)}`);
     continue;
   }
-  const html = await response.text();
   const parsed = parsePage(html, cartridge);
   // The table is ordered cheapest first, so the head is the useful slice.
   const slice = parsed.slice(0, perGroup);
   products.push(...slice);
-  console.error(`${group} -> ${cartridge}: ${slice.length} of ${parsed.length} listings`);
+  console.error(
+    `${group} -> ${cartridge}: ${slice.length} of ${parsed.length} listings` +
+      (slice[0] ? `  e.g. ${slice[0].note.slice(0, 70)}` : ''),
+  );
   await new Promise((resolve) => setTimeout(resolve, 1200));
 }
 

@@ -52,10 +52,21 @@ test('a product never invents a price or a velocity', () => {
       );
     }
   }
-  // The checked-in rows are an example fixture, and they must not pretend to be
-  // a market survey: no prices at all until a real export is imported.
-  assert.equal(CATALOG_IS_FIXTURE, true, 'fixture catalog should be labelled');
-  assert.equal(CATALOG_STATS.priced, 0, 'the fixture must not carry invented prices');
+  // Two catalog shapes are allowed, and each has its own promise: a fixture may
+  // not carry prices at all, and a real catalog must date every one of them.
+  if (CATALOG_IS_FIXTURE) {
+    assert.equal(CATALOG_STATS.priced, 0, 'a fixture must not carry invented prices');
+  } else {
+    assert.ok(CATALOG_STATS.priced > 0, 'a real catalog should carry listings');
+    for (const product of PRODUCTS) {
+      assert.match(
+        product.priceChecked ?? '',
+        /^\d{4}-\d{2}-\d{2}$/,
+        `${product.id} price needs a full date`,
+      );
+      assert.ok(product.source && product.source !== 'fixture', `${product.id} needs a source`);
+    }
+  }
 });
 
 test('catalog statistics match the rows', () => {
@@ -67,7 +78,7 @@ test('catalog statistics match the rows', () => {
 });
 
 test('a product row inherits the cartridge it chambers', () => {
-  const row = productRow(byId.get('fixture-9mm-hst-124'));
+  const row = productRow(PRODUCTS.find((product) => product.cartridge === '9mm'));
   const cartridge = AMMO.find((load) => load.id === '9mm');
   assert.equal(row.cartridgeName, cartridge.name);
   assert.equal(row.category, cartridge.category);
@@ -80,7 +91,15 @@ test('a product row inherits the cartridge it chambers', () => {
 });
 
 test('ballistics come from the product where it has its own numbers', () => {
-  const inherited = productRow(byId.get('fixture-9mm-hst-124'));
+  const inherited = productRow({
+    id: 'test-9mm-plain',
+    cartridge: '9mm',
+    brand: 'Test',
+    line: 'Plain box',
+    bulletGr: 124,
+    packageRounds: 20,
+    source: 'test',
+  });
   assert.equal(inherited.velocitySource, 'cartridge');
   assert.equal(inherited.velocityFps, AMMO.find((load) => load.id === '9mm').velocityFps);
 
@@ -100,7 +119,15 @@ test('ballistics come from the product where it has its own numbers', () => {
 });
 
 test('price is per round, and only when a listing was captured', () => {
-  const unpriced = productRow(byId.get('fixture-9mm-hst-124'));
+  const unpriced = productRow({
+    id: 'test-9mm-unpriced',
+    cartridge: '9mm',
+    brand: 'Test',
+    line: 'No price',
+    bulletGr: 115,
+    packageRounds: 50,
+    source: 'test',
+  });
   assert.equal(unpriced.pricePerRound, null);
   assert.equal(unpriced.costPerRound, null, 'the cartridge estimate must not leak into a product');
 
@@ -122,7 +149,7 @@ test('price is per round, and only when a listing was captured', () => {
 
 test('products are grouped by cartridge for the cartridge view', () => {
   const nine = productsFor('9mm');
-  assert.ok(nine.length >= 3, 'the fixture should show several 9mm products');
+  assert.ok(nine.length >= 3, 'the catalog should show several 9mm products');
   assert.ok(nine.every((product) => product.cartridge === '9mm'));
   assert.deepEqual(productsFor('not-a-cartridge'), []);
 });

@@ -22,7 +22,7 @@ import { derive } from '../lib/ballistics.js';
 import { ballisticProfile } from '../lib/trajectory.js';
 import { recoilProfile } from '../lib/recoil.js';
 import { matchesJurisdiction } from '../lib/legality.js';
-import { CATALOG_IS_FIXTURE, CATALOG_STATS } from '../lib/products.js';
+import { CATALOG_IS_FIXTURE, CATALOG_STATS, PRODUCTS } from '../lib/products.js';
 import {
   CASE_SCOPES,
   CASES,
@@ -266,14 +266,21 @@ test('the README counts match the dataset', () => {
 });
 
 test('the product-catalog claims match the catalog', () => {
-  // The fixture is a claim about a claim: the docs must say it is a fixture while
-  // it is one, and must quote its real size.
-  assert.equal(CATALOG_IS_FIXTURE, true, 'the docs claim a fixture; keep them in step');
+  // The docs describe the catalog that is checked in. If it is a fixture they
+  // must say so; if it is a real snapshot they must quote its size, source, and
+  // the date the prices were read.
+  assert.equal(CATALOG_IS_FIXTURE, false, 'the docs describe a real snapshot');
   says(
     DOC,
-    `Its ${CATALOG_STATS.products} rows exist to exercise the`,
-    'product fixture row count',
+    `It holds ${CATALOG_STATS.products} listings across ${CATALOG_STATS.cartridges} cartridges ` +
+      `and ${CATALOG_STATS.brands} brands`,
+    'product catalog size',
   );
+  const checked = new Set(PRODUCTS.map((product) => product.priceChecked));
+  assert.equal(checked.size, 1, 'a snapshot should share one read date');
+  says(DOC, `on ${[...checked][0]}`, 'price snapshot date');
+  says(DOC, `${CATALOG_STATS.publishedVelocity} of the ${CATALOG_STATS.products} listings carry a published`);
+  says(DOC, 'node tools/fetch-listings.mjs --per-group 15');
   says(DOC, 'The table gains a **Products** view beside **Cartridges**');
   says(DOC, 'node tools/import-products.mjs catalog.csv            # validate + write');
   for (const field of ['cartridge', 'source', 'priceUsd', 'packageRounds', 'velocityFps']) {

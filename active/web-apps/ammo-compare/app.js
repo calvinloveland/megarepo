@@ -202,10 +202,11 @@ function listingBadge(r) {
   )}">${label}</span>`;
 }
 
-/** Subline for a product row: the cartridge it chambers, then this box's details. */
+/** Subline for a product row: the cartridge it chambers, then this box's pack. */
 function productSubline(r) {
-  const parts = [r.cartridgeName, `${r.bulletGr} gr`];
-  if (r.bulletType) parts.push(r.bulletType);
+  // The bullet weight and construction are already in the name and in the Bullet
+  // column, so repeating them here would just wrap the row onto two lines.
+  const parts = [r.cartridgeName];
   if (r.packageRounds) parts.push(`${r.packageRounds} rd box`);
   if (r.sku) parts.push(r.sku);
   return `<span class="load-sub">${parts.map((part) => escapeHtml(part)).join(' · ')}</span>`;

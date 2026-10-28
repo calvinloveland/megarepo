@@ -157,6 +157,8 @@ the manufacturer did not publish for that line, and `no listing captured` where
 the box is known but its price is not. A cartridge with no imported products says
 so and points at the importer instead of showing an empty table.
 
+![The products view, filtered to Federal](images/products.png)
+
 ### Importing a real catalog
 
 The app never fetches anything, and neither does the importer. You hand it a file
@@ -175,11 +177,33 @@ packageRounds, velocityFps, priceUsd, priceSource, priceChecked, source`.
 Unknown columns are ignored, so an export can be fed in as-is. The importer
 rejects a row that breaks a sourcing rule rather than writing it.
 
-**The checked-in catalog is a fixture.** Its 12 rows exist to exercise the
-schema, the importer, and the view; they are not a claim about current prices or
-availability, and the app shows an “example catalog” notice while that is true.
-The moment a real export is imported, `CATALOG_IS_FIXTURE` turns false and the
-notice disappears.
+**The checked-in catalog is a real price snapshot.** It holds 328 listings across
+22 cartridges and 60 brands, taken from [wikiarms.com](https://www.wikiarms.com/)
+on 2026-10-28, and every row dates its own price (`priceChecked`). It is a
+snapshot of that aggregator's cheapest listings, not a live feed and not a quote:
+prices move, and the file says when it was read.
+
+```
+node tools/fetch-listings.mjs --per-group 15   # refresh from wikiarms (~30 s)
+node tools/import-products.mjs /tmp/listings.json
+```
+
+The fetcher is a curation step, not part of the app: it reads one page per
+calibre on a path the site's `robots.txt` allows, waits between requests, drops
+reloading components that share the calibre groups, and writes a JSON export.
+The importer then validates and writes the catalog, so nothing reaches the app
+without passing the sourcing rules above.
+
+What the snapshot does not have: a curated product family for every row. `line`
+is the family when the listing names one (`Gold Dot`, `HST`, `Blazer`), otherwise
+the bullet construction (`124 gr Full Metal Jacket`), and `note` keeps the
+vendor's full title so nothing is lost. 87 of the 328 listings carry a published
+velocity; the rest inherit the cartridge's reference figure and are labelled
+`from cartridge` wherever they appear.
+
+If the catalog is ever replaced with an example fixture again, `source: 'fixture'`
+on every row turns `CATALOG_IS_FIXTURE` true and the app shows an “example
+catalog” notice instead of pretending the prices are real.
 
 ## SAAMI and CIP validation
 

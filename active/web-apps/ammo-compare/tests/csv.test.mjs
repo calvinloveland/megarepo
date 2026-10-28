@@ -114,12 +114,13 @@ test('products export their own columns, including provenance', () => {
   assert.match(header, /Price per round \(USD\),Price source,Price checked,Source/);
   assert.equal(body.length, PRODUCT_ROWS.length);
   assert.equal(parseCsvLine(header).length, PRODUCT_COLUMNS.length);
-  // A fixture row has no price, so those cells stay empty and the source shows.
+  // A priced row exports its per-round figure and names where the price came from.
   const first = body[0];
-  assert.match(first, /fixture$/);
   const cells = parseCsvLine(first);
-  const price = PRODUCT_COLUMNS.findIndex((column) => column.label === 'Price per round');
-  assert.equal(cells[price], '');
+  const column = (label) => PRODUCT_COLUMNS.findIndex((entry) => entry.label === label);
+  assert.equal(cells[column('Brand')], PRODUCT_ROWS[0].brand);
+  assert.equal(cells[column('Price per round')], PRODUCT_ROWS[0].pricePerRound.toFixed(4));
+  assert.equal(cells[column('Source')], PRODUCT_ROWS[0].productSource);
 });
 
 test('the filename names the view and the units', () => {
@@ -128,8 +129,7 @@ test('the filename names the view and the units', () => {
 });
 
 test('a row containing a comma survives the round trip', () => {
-  const shotgun = PRODUCT_ROWS.find((row) => row.bulletType?.includes(','));
-  assert.ok(shotgun, 'expected a product with a comma in its bullet type');
+  const shotgun = { ...PRODUCT_ROWS[0], bulletType: '00 buckshot, 9 pellets' };
   const csv = productCsv([shotgun], 'imperial');
   const line = lines(csv)[1];
   assert.match(line, /"00 buckshot, 9 pellets"/);

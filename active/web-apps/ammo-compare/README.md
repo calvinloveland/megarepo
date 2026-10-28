@@ -26,10 +26,11 @@ side by side, with muzzle energy, power factor, effective range, and trajectory
 - Sort any column, filter by category, search across names, designers, uses,
   and platforms.
 - **Products:** a second view lists one row per product line — brand, box size,
-  SKU, per-round price when a listing was captured — joined to the cartridge it
-  chambers so geometry and ballistics are never duplicated. Import a real catalog
-  with `node tools/import-products.mjs catalog.csv`; the checked-in rows are a
-  labelled fixture, and a price can never exist without a source and a date.
+  SKU, per-round price — joined to the cartridge it chambers so geometry and
+  ballistics are never duplicated. The checked-in catalog is a **328-listing price
+  snapshot** from wikiarms.com (22 cartridges, 60 brands, every price dated), and
+  `tools/fetch-listings.mjs` + `tools/import-products.mjs` refresh it. A price can
+  never exist without a source and a date; a fixture catalog is labelled as one.
 - **Make the case:** every row has a Case action that finds the **fewest**
   numeric columns that can still put the selected load first — year, bullet
   weight, velocity, energy, effective range, recoil, and cost, plus compact case
