@@ -56,7 +56,7 @@ class DerivationStore:
         path = self.path_for(key)
         if not path.exists():
             return None
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
 
     def put(
         self,
@@ -70,7 +70,7 @@ class DerivationStore:
         key = desc_key(lang, level, description)
         path = self.path_for(key)
         if path.exists():
-            entry = json.loads(path.read_text())
+            entry = json.loads(path.read_text(encoding="utf-8"))
             if entry["derivation"] != derivation:
                 raise CollisionError(
                     key=key,
@@ -84,7 +84,7 @@ class DerivationStore:
                 )
             if source not in entry.get("sources", []):
                 entry.setdefault("sources", []).append(source)
-                path.write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n")
+                path.write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             return "reused"
         path.parent.mkdir(parents=True, exist_ok=True)
         entry = {
@@ -94,8 +94,8 @@ class DerivationStore:
             "derivation": derivation,
             "sources": [source],
         }
-        path.write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n")
+        path.write_text(json.dumps(entry, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return "created"
 
     def entries(self) -> list[dict]:
-        return [json.loads(path.read_text()) for path in sorted(self.root.glob("*/*.json"))]
+        return [json.loads(path.read_text(encoding="utf-8")) for path in sorted(self.root.glob("*/*.json"))]

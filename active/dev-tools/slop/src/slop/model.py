@@ -87,7 +87,7 @@ class Node:
         """What this description expands to at its own level."""
         if self.level == 1:
             return canonical_block(self.code)
-        return "\n".join(child.desc for child in self.children)
+        return json.dumps([child.desc for child in self.children], ensure_ascii=False)
 
     def walk(self) -> list["Node"]:
         nodes = [self]
@@ -122,29 +122,34 @@ class Document:
         if self.form == FORM_SKELETON:
             header += " form=skeleton"
         lines = [header]
-        lines.extend(render_lines(self.root, self.prefix, self.form))
+        render_lines(self.root, self.prefix, self.form, lines)
         return "\n".join(lines) + "\n"
 
     def describe(self, where: str = "<text>") -> str:
         return f"{where}: {self.lang} n={self.n} root={self.digest[:12]}"
 
 
-def render_lines(node: Node, prefix: str, form: str) -> list[str]:
-    lines: list[str] = []
+def render_lines(node: Node, prefix: str, form: str, out: list[str]) -> None:
+    """Append a node's canonical lines to ``out``.
+
+    Every level-1 section is separated by one blank line. The separator is a
+    function of the tree, not of the input, so equal trees render equal bytes.
+    """
     if node.level == 1:
+        if len(out) > 1:
+            out.append("")
         if form == FORM_CODE:
-            lines.extend(node.code)
+            out.extend(node.code)
         lead = node.canonical_lead
     else:
         for child in node.children:
-            lines.extend(render_lines(child, prefix, form))
+            render_lines(child, prefix, form, out)
         lead = node.canonical_lead
     marks = ":" * node.level
     first = node.desc_lines[0] if node.desc_lines else ""
-    lines.append(f"{lead}{prefix}{marks} {first}" if first else f"{lead}{prefix}{marks}")
+    out.append(f"{lead}{prefix}{marks} {first}" if first else f"{lead}{prefix}{marks}")
     for extra in node.desc_lines[1:]:
-        lines.append(f"{lead}{prefix}{marks}| {extra}" if extra else f"{lead}{prefix}{marks}|")
-    return lines
+        out.append(f"{lead}{prefix}{marks}| {extra}" if extra else f"{lead}{prefix}{marks}|")
 
 
 def _parse_directive(match: re.Match[str], where: str, lineno: int) -> tuple[str, int, str]:
@@ -310,10 +315,11 @@ def parse(text: str, path: str | Path | None = None) -> Document:
     if not levels:
         raise SlopError(f"{where}: document contains no descriptions")
     top = levels[-1]
-    for level in levels[:-1]:
+    if len(levels) > 1:
+        orphan = levels[0]
         raise SlopError(
-            f"{where}: {len(pending[level])} level-{level} block(s) at end of file have "
-            f"no level-{level + 1} super description"
+            f"{where}: {len(pending[orphan])} level-{orphan} block(s) at end of file have "
+            f"no level-{orphan + 1} super description"
         )
     roots = pending[top]
     if len(roots) != 1:
@@ -333,4 +339,4 @@ def parse(text: str, path: str | Path | None = None) -> Document:
 
 
 def load(path: str | Path) -> Document:
-    return parse(Path(path).read_text(), path)
+    return parse(Path(path).read_text(encoding="utf-8"), path)

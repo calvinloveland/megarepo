@@ -42,6 +42,7 @@ def run_script(name: str, label: str, extra_args: list[str] | None = None) -> in
 ALL_CHECKS: list[dict] = [
     {"name": "supply-chain", "script": "check_supply_chain", "args": None},
     {"name": "pi-package", "script": "check_pi_package", "args": []},
+    {"name": "slop", "script": "check_slop", "args": []},
     {"name": "thermofluid", "script": "check_web_app", "args": ["thermofluid"]},
     {"name": "vernissage", "script": "check_web_app", "args": ["vernissage"]},
     {"name": "vroomon", "script": "check_web_app", "args": ["vroomon"]},

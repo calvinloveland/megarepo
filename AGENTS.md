@@ -74,6 +74,7 @@ python scripts/check_all.py --skip docker    # all except docker
 Individual scripts:
 - `scripts/check_supply_chain.py` — supply-chain guardrails
 - `scripts/check_pi_package.py` — pi-autopilot-complete tests
+- `scripts/check_slop.py` — slop parser, store, and regeneration tests
 - `scripts/check_web_app.py thermofluid` — thermofluid sandbox checks
 - `scripts/check_web_app.py vernissage` — vernissage lint/build/test
 - `scripts/build_docker.py` — build web-app Docker images
