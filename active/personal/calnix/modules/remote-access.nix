@@ -16,8 +16,11 @@
 
   services.tailscale.enable = true;
 
+  # SSH accessible on all interfaces as a fallback (key-only auth, LAN + NAT only).
+  # Also explicitly allowed on tailscale0 for tailnet access.
   networking.firewall = {
     checkReversePath = "loose";
+    allowedTCPPorts = [ 22 ];
     interfaces.tailscale0 = {
       allowedTCPPorts = [ 22 ];
       allowedUDPPortRanges = [
