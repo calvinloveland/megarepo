@@ -123,6 +123,48 @@ check('fresh note quotes the prompt', (await text('#freshNote')).includes('rain 
 check('initial piece is marked as kept', (await evaluate(`document.getElementById('keepButton').getAttribute('aria-pressed')`)) === 'true');
 check('six prompt chips are offered', (await evaluate(`document.querySelectorAll('.idea-chip').length`)) === 6);
 
+// Clock-driven time of day and season ---------------------------------------
+const initialClock = await evaluate(`(() => {
+  const expected = window.__hearthlight.getClockContext();
+  return {
+    expected,
+    docTheme: document.documentElement.dataset.theme,
+    docSeason: document.documentElement.dataset.season,
+    docPeriod: document.documentElement.dataset.period,
+    sceneSeason: document.getElementById('scene').dataset.season,
+    scenePeriod: document.getElementById('scene').dataset.period,
+    eyebrow: document.getElementById('clockEyebrow').textContent,
+    chip: document.getElementById('clockChip').textContent.replace(/\\s+/g, ' ').trim(),
+    auto: window.__hearthlight.state.autoTheme,
+  };
+})()`);
+check(
+  'season matches the local clock',
+  initialClock.docSeason === initialClock.expected.season && initialClock.sceneSeason === initialClock.expected.season,
+  `${initialClock.docSeason} / ${initialClock.sceneSeason} vs ${initialClock.expected.season}`,
+);
+check(
+  'period matches the local clock',
+  initialClock.docPeriod === initialClock.expected.period && initialClock.scenePeriod === initialClock.expected.period,
+  `${initialClock.docPeriod} / ${initialClock.scenePeriod} vs ${initialClock.expected.period}`,
+);
+check(
+  'theme starts from the local clock',
+  initialClock.docTheme === initialClock.expected.theme,
+  `${initialClock.docTheme} vs ${initialClock.expected.theme}`,
+);
+check(
+  'eyebrow shows season, period and time',
+  initialClock.eyebrow === initialClock.expected.eyebrow,
+  initialClock.eyebrow,
+);
+check(
+  'clock chip shows season and time',
+  initialClock.chip.includes(initialClock.expected.seasonLabel) && initialClock.chip.includes(initialClock.expected.timeLabel),
+  initialClock.chip,
+);
+check('auto clock mode is on at load', initialClock.auto === true);
+
 // Asking Pip to make a new piece --------------------------------------------
 await evaluate(`document.querySelector('.idea-chip[data-prompt="tomato garden in July"]').click()`);
 check('making state disables the button', await evaluate(`document.getElementById('makeButton').disabled === true`));
@@ -158,15 +200,24 @@ await click('#keepButton');
 await sleep(150);
 check('re-keeping restores the card', (await countCards()) === 4, String(await countCards()));
 
-// Theme toggle ---------------------------------------------------------------
+// Theme toggle / manual override --------------------------------------------
+const autoTheme = initialClock.expected.theme;
+const manualTheme = autoTheme === 'day' ? 'night' : 'day';
 await click('#themeToggle');
 await sleep(150);
-check('theme toggle switches to night', (await evaluate(`document.documentElement.dataset.theme`)) === 'night');
-check('theme button label switches to Daylight', (await text('#themeLabel')) === 'Daylight', await text('#themeLabel'));
-check('theme choice is stored', (await evaluate(`localStorage.getItem('hearthlight.theme.v1')`)) === 'night');
-await click('#themeToggle');
+check('theme toggle switches away from the clock theme', (await evaluate(`document.documentElement.dataset.theme`)) === manualTheme);
+check(
+  'theme button label reflects the action',
+  (await text('#themeLabel')) === (manualTheme === 'day' ? 'Lamplight' : 'Daylight'),
+  await text('#themeLabel'),
+);
+check('manual override is marked on the clock chip', await evaluate(`document.getElementById('clockChip').classList.contains('is-manual')`));
+check('manual override is not saved over the clock', (await evaluate(`localStorage.getItem('hearthlight.theme.v1')`)) === null);
+await click('#clockChip');
 await sleep(150);
-check('theme toggle returns to day', (await evaluate(`document.documentElement.dataset.theme`)) === 'day');
+check('clock chip restores the clock theme', (await evaluate(`document.documentElement.dataset.theme`)) === autoTheme);
+check('manual marker clears after returning to the clock', (await evaluate(`document.getElementById('clockChip').classList.contains('is-manual')`)) === false);
+check('auto mode is active again', (await evaluate(`window.__hearthlight.state.autoTheme`)) === true);
 
 // Scrapbook open, remove, clear, restore ------------------------------------
 await evaluate(`[...document.querySelectorAll('.scrap-open')].find((b) => b.dataset.id === 'shelf-night').click()`);
@@ -221,13 +272,31 @@ check(
 // Reload persistence ---------------------------------------------------------
 await click('#themeToggle');
 await sleep(150);
+check('manual override is active before reload', (await evaluate(`document.documentElement.dataset.theme`)) === manualTheme);
 const reloaded = await navigate(APP_URL);
 check('page reloads cleanly', reloaded);
-check('theme persists across reload', (await evaluate(`document.documentElement.dataset.theme`)) === 'night');
+const reloadClock = await evaluate(`(() => {
+  const expected = window.__hearthlight.getClockContext();
+  return {
+    expected,
+    docTheme: document.documentElement.dataset.theme,
+    docSeason: document.documentElement.dataset.season,
+    docPeriod: document.documentElement.dataset.period,
+    auto: window.__hearthlight.state.autoTheme,
+  };
+})()`);
+check(
+  'reload returns to the local clock theme',
+  reloadClock.docTheme === reloadClock.expected.theme && reloadClock.auto === true,
+  `${reloadClock.docTheme} vs ${reloadClock.expected.theme} (auto ${reloadClock.auto})`,
+);
+check(
+  'reload keeps the clock season and period',
+  reloadClock.docSeason === reloadClock.expected.season && reloadClock.docPeriod === reloadClock.expected.period,
+  `${reloadClock.docSeason}/${reloadClock.docPeriod}`,
+);
 check('scrapbook persists across reload', (await countCards()) === 3, String(await countCards()));
 check('reloaded shelf still opens the first favorite', (await text('#artTitle')).length > 2, await text('#artTitle'));
-await click('#themeToggle');
-await sleep(100);
 
 // Mobile layout --------------------------------------------------------------
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -237,6 +306,8 @@ const mobile = await evaluate(`(() => {
   const art = document.getElementById('artCanvas').getBoundingClientRect();
   const keep = document.getElementById('keepButton').getBoundingClientRect();
   const message = document.querySelector('.speech p').getBoundingClientRect();
+  const clock = document.getElementById('clockChip');
+  const clockRect = clock.getBoundingClientRect();
   return {
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     sceneWidth: scene.width,
@@ -245,6 +316,8 @@ const mobile = await evaluate(`(() => {
     keepHeight: keep.height,
     messageWidth: message.width,
     messageHeight: message.height,
+    clockWidth: clockRect.width,
+    clockTextDisplay: getComputedStyle(clock.querySelector('.clock-text')).display,
   };
 })()`);
 check('no horizontal overflow on a phone', mobile.overflow <= 1, `overflow ${mobile.overflow}px`);
@@ -252,6 +325,11 @@ check('scene is still generous on a phone', mobile.sceneWidth > 300, `${mobile.s
 check('art canvas scales to the phone width', mobile.artWidth > 280, `${mobile.artWidth}px`);
 check('speech bubble stays inside the scene', mobile.messageWidth > 60 && mobile.messageHeight > 20, JSON.stringify(mobile));
 check('keep button stays a single-line pill on a phone', mobile.keepHeight <= 48, `${mobile.keepHeight}px`);
+check(
+  'clock chip stays reachable as an icon on a phone',
+  mobile.clockWidth >= 36 && mobile.clockWidth <= 46 && mobile.clockTextDisplay === 'none',
+  JSON.stringify(mobile),
+);
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
 
 // Errors ---------------------------------------------------------------------

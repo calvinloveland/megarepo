@@ -6,6 +6,21 @@
   <meta name="description" content="Hearthlight is a tiny cottage studio where a little agent named Pip paints generative pictures and writes little poems for you.">
   <meta name="theme-color" content="#F4EADB">
   <title>Hearthlight — Pip’s little cottage studio</title>
+  <script>
+    // Set the clock-driven mood before first paint so the cottage never flashes
+    // the wrong time of day. Keep these boundaries in sync with lib/clock.js.
+    (function () {
+      var now = new Date();
+      var month = now.getMonth();
+      var hour = now.getHours();
+      var season = month >= 2 && month <= 4 ? 'spring' : month >= 5 && month <= 7 ? 'summer' : month >= 8 && month <= 10 ? 'autumn' : 'winter';
+      var period = hour >= 5 && hour < 7 ? 'dawn' : hour >= 7 && hour < 12 ? 'morning' : hour >= 12 && hour < 17 ? 'afternoon' : hour >= 17 && hour < 20 ? 'dusk' : 'night';
+      var root = document.documentElement;
+      root.dataset.season = season;
+      root.dataset.period = period;
+      root.dataset.theme = period === 'dusk' || period === 'night' ? 'night' : 'day';
+    })();
+  </script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -37,6 +52,10 @@
     </nav>
 
     <div class="header-actions">
+      <button class="clock-chip" id="clockChip" type="button" title="Pip follows your local clock">
+        <span class="clock-icon" id="clockIcon" aria-hidden="true">❄️</span>
+        <span class="clock-text" id="clockText">Winter · 1:30 PM</span>
+      </button>
       <button class="theme-button" id="themeToggle" type="button" aria-label="Switch to lamplight">
         <svg class="theme-icon theme-icon-day" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M20.2 15.2A8.3 8.3 0 0 1 8.8 3.8a8.5 8.5 0 1 0 11.4 11.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
@@ -53,7 +72,7 @@
   <main id="top">
     <section class="hero" id="studio" aria-labelledby="heroTitle">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Open late · kettle warm · door unlocked</p>
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> <span id="clockEyebrow">Open late · kettle warm · door unlocked</span></p>
         <h1 id="heroTitle">Pull up a chair.<br><em>Pip</em> is making<br>something.</h1>
         <p class="lede">A little agent lives in a little cottage at the edge of the woods. Ask for a mood, a weather, a small feeling—and Pip will paint a picture and write a poem for you.</p>
 
@@ -113,6 +132,7 @@
                     <path d="M184 230 198 196l14 34Z M190 208 198 188l8 20Z"/>
                   </g>
                 </svg>
+                <span class="window-weather" aria-hidden="true"></span>
               </div>
               <div class="window-frame"></div>
               <div class="curtain curtain-left"></div>

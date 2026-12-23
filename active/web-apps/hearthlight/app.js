@@ -1,9 +1,9 @@
 import { SCENE_NAMES } from './lib/core.js';
 import { DEFAULT_PROMPT, PROMPT_IDEAS, composePiece, cleanPrompt } from './lib/piece.js';
 import { renderPainting } from './lib/art.js';
+import { getClockContext, seasonalGreetings } from './lib/clock.js';
 
 const STORAGE_KEY = 'hearthlight.scrapbook.v1';
-const THEME_KEY = 'hearthlight.theme.v1';
 
 const FAVORITE_SEEDS = [
   { id: 'shelf-rain', prompt: 'rain on the roof', nonce: 'shelf-rain-v3' },
@@ -53,12 +53,18 @@ const els = {
   navCount: $('#navCount'),
   themeToggle: $('#themeToggle'),
   themeLabel: $('#themeLabel'),
+  clockChip: $('#clockChip'),
+  clockIcon: $('#clockIcon'),
+  clockText: $('#clockText'),
+  clockEyebrow: $('#clockEyebrow'),
   themeMeta: document.querySelector('meta[name="theme-color"]'),
   toast: $('#toast'),
 };
 
 const state = {
   theme: 'day',
+  autoTheme: true,
+  clock: null,
   current: null,
   scrapbook: [],
   isMaking: false,
@@ -141,7 +147,7 @@ function setStatus(text) {
   if (els.sceneStatus) els.sceneStatus.textContent = text;
 }
 
-function setTheme(theme, persist = true) {
+function setTheme(theme) {
   const next = theme === 'night' ? 'night' : 'day';
   state.theme = next;
   document.documentElement.dataset.theme = next;
@@ -152,13 +158,47 @@ function setTheme(theme, persist = true) {
     els.themeToggle.setAttribute('aria-label', label);
     els.themeToggle.title = label;
   }
-  if (els.themeMeta) els.themeMeta.setAttribute('content', isDay ? '#F4EADB' : '#101C1D');
-  if (persist) {
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {
-      /* Theme still applies for this visit. */
-    }
+  if (els.themeMeta) {
+    els.themeMeta.setAttribute('content', isDay ? (state.clock?.season === 'winter' ? '#F1EBE4' : '#F4EADB') : '#101C1D');
+  }
+}
+
+function updateClockChip() {
+  if (!els.clockChip || !state.clock) return;
+  const context = state.clock;
+  const manual = !state.autoTheme;
+  els.clockChip.classList.toggle('is-manual', manual);
+  const label = manual
+    ? `Manual theme for this visit. Click to follow your local clock again (${context.seasonLabel} ${context.periodLabel}, ${context.timeLabel}).`
+    : `Pip is following your local clock: ${context.seasonLabel} ${context.periodLabel}, ${context.timeLabel}.`;
+  els.clockChip.setAttribute('aria-label', label);
+  els.clockChip.title = label;
+}
+
+function applyClockContext(context, forceTheme = false) {
+  state.clock = context;
+  const root = document.documentElement;
+  root.dataset.season = context.season;
+  root.dataset.period = context.period;
+  els.scene.dataset.season = context.season;
+  els.scene.dataset.period = context.period;
+  if (els.clockIcon) els.clockIcon.textContent = context.seasonIcon;
+  if (els.clockText) els.clockText.textContent = `${context.seasonLabel} · ${context.timeLabel}`;
+  if (els.clockEyebrow) els.clockEyebrow.textContent = context.eyebrow;
+  if (forceTheme || state.autoTheme) setTheme(context.theme);
+  updateClockChip();
+}
+
+function refreshClock() {
+  const next = getClockContext();
+  const previous = state.clock;
+  if (
+    !previous ||
+    next.season !== previous.season ||
+    next.period !== previous.period ||
+    next.timeLabel !== previous.timeLabel
+  ) {
+    applyClockContext(next);
   }
 }
 
@@ -478,10 +518,11 @@ function greet() {
   if (state.isMaking) {
     setSpeech('One more brushstroke and it’s yours!');
   } else {
-    let index = Math.floor(Math.random() * GREETINGS.length);
-    if (index === lastGreeting && GREETINGS.length > 1) index = (index + 1) % GREETINGS.length;
+    const lines = [...GREETINGS, ...seasonalGreetings(state.clock)];
+    let index = Math.floor(Math.random() * lines.length);
+    if (index === lastGreeting && lines.length > 1) index = (index + 1) % lines.length;
     lastGreeting = index;
-    setSpeech(GREETINGS[index]);
+    setSpeech(lines[index]);
   }
   els.scene.classList.remove('is-greeting');
   void els.scene.offsetWidth;
@@ -503,7 +544,22 @@ function bindEvents() {
   });
 
   els.themeToggle.addEventListener('click', () => {
+    state.autoTheme = false;
     setTheme(state.theme === 'day' ? 'night' : 'day');
+    updateClockChip();
+    showToast('Manual theme for this visit. Tap the clock chip to follow your clock again.');
+  });
+
+  els.clockChip.addEventListener('click', () => {
+    const wasManual = !state.autoTheme;
+    state.autoTheme = true;
+    const context = getClockContext();
+    applyClockContext(context, true);
+    showToast(
+      wasManual
+        ? 'Back on your local clock.'
+        : `Pip is following your local clock: ${context.seasonLabel} ${context.periodLabel}.`,
+    );
   });
 
   els.keepButton.addEventListener('click', toggleKeepCurrent);
@@ -535,13 +591,19 @@ function init() {
 
   const params = new URLSearchParams(window.location.search);
   const queryTheme = params.get('theme');
-  let savedTheme = null;
-  try {
-    savedTheme = localStorage.getItem(THEME_KEY);
-  } catch {
-    savedTheme = null;
+  state.autoTheme = true;
+  const clockContext = getClockContext();
+  applyClockContext(clockContext, true);
+  if (queryTheme === 'night' || queryTheme === 'day') {
+    state.autoTheme = false;
+    setTheme(queryTheme);
+    updateClockChip();
   }
-  setTheme(queryTheme === 'night' || queryTheme === 'day' ? queryTheme : savedTheme === 'night' ? 'night' : 'day', false);
+
+  window.setInterval(refreshClock, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshClock();
+  });
 
   const stored = loadScrapbook();
   state.scrapbook = stored ?? makeFavorites();
@@ -565,6 +627,7 @@ window.__hearthlight = {
   get state() {
     return state;
   },
+  getClockContext,
   makePiece,
   applyPiece,
   setTheme,

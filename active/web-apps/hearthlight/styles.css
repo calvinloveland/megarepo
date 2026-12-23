@@ -70,6 +70,71 @@
   color-scheme: dark;
 }
 
+/* Seasonal page tint — subtle shifts behind the cottage, still readable in both moods. */
+html[data-theme="day"][data-season="winter"] {
+  --bg: #f1ebe4;
+  --bg-2: #e5e0d9;
+  --bg-glow-1: rgba(236, 245, 255, 0.92);
+  --bg-glow-2: rgba(157, 186, 209, 0.24);
+  --bg-glow-3: rgba(206, 169, 146, 0.16);
+}
+
+html[data-theme="day"][data-season="spring"] {
+  --bg: #f5e8dc;
+  --bg-2: #ecdbc9;
+  --bg-glow-1: rgba(255, 232, 232, 0.9);
+  --bg-glow-2: rgba(203, 154, 173, 0.22);
+  --bg-glow-3: rgba(137, 171, 122, 0.22);
+}
+
+html[data-theme="day"][data-season="summer"] {
+  --bg: #f6ead0;
+  --bg-2: #efdcba;
+  --bg-glow-1: rgba(255, 246, 196, 0.95);
+  --bg-glow-2: rgba(236, 176, 98, 0.28);
+  --bg-glow-3: rgba(118, 164, 130, 0.2);
+}
+
+html[data-theme="day"][data-season="autumn"] {
+  --bg: #f4e6d1;
+  --bg-2: #ecd8bb;
+  --bg-glow-1: rgba(255, 235, 200, 0.9);
+  --bg-glow-2: rgba(218, 145, 86, 0.26);
+  --bg-glow-3: rgba(150, 125, 86, 0.16);
+}
+
+html[data-theme="night"][data-season="winter"] {
+  --bg: #0f1b22;
+  --bg-2: #091318;
+  --bg-glow-1: rgba(145, 184, 224, 0.15);
+  --bg-glow-2: rgba(100, 133, 160, 0.24);
+  --bg-glow-3: rgba(154, 124, 172, 0.1);
+}
+
+html[data-theme="night"][data-season="spring"] {
+  --bg: #141a1c;
+  --bg-2: #0d1415;
+  --bg-glow-1: rgba(255, 183, 190, 0.12);
+  --bg-glow-2: rgba(104, 141, 112, 0.24);
+  --bg-glow-3: rgba(171, 138, 177, 0.14);
+}
+
+html[data-theme="night"][data-season="summer"] {
+  --bg: #101d1d;
+  --bg-2: #0a1515;
+  --bg-glow-1: rgba(255, 190, 105, 0.17);
+  --bg-glow-2: rgba(64, 116, 108, 0.28);
+  --bg-glow-3: rgba(231, 165, 93, 0.12);
+}
+
+html[data-theme="night"][data-season="autumn"] {
+  --bg: #131a1b;
+  --bg-2: #0d1213;
+  --bg-glow-1: rgba(255, 169, 95, 0.17);
+  --bg-glow-2: rgba(106, 95, 73, 0.26);
+  --bg-glow-3: rgba(134, 112, 157, 0.1);
+}
+
 /* --------------------------------------------------------------------------
    Base
    -------------------------------------------------------------------------- */
@@ -324,6 +389,45 @@ main,
   gap: 10px;
 }
 
+.clock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.clock-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.clock-chip.is-manual {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.clock-icon {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.clock-text {
+  letter-spacing: 0.01em;
+}
+
 .theme-button {
   display: inline-flex;
   align-items: center;
@@ -337,6 +441,7 @@ main,
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(60, 38, 20, 0.08);
   transition: transform 0.18s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -625,6 +730,8 @@ h1 em {
   --window-hill-far: #9db79a;
   --window-hill-mid: #72946f;
   --window-hill-front: #4e7253;
+  --window-tree: #3d5b4b;
+  --window-cloud: rgba(255, 250, 240, 0.56);
   --window-star: #fff8e4;
   --window-sun: #ffe8b0;
   --window-moon: #f8e9be;
@@ -709,6 +816,8 @@ h1 em {
   --window-hill-far: #2c455b;
   --window-hill-mid: #1d3448;
   --window-hill-front: #122437;
+  --window-tree: #122a34;
+  --window-cloud: rgba(156, 174, 207, 0.24);
   --window-star: #fff3d2;
   --window-sun: #ffe8b0;
   --window-moon: #f8e9be;
@@ -756,6 +865,96 @@ h1 em {
   --speech-border: rgba(247, 234, 211, 0.4);
   --speech-accent: #9f4732;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+/* Clock-driven window light. Placed after the theme blocks so the live clock
+   wins over a manual day/night override. */
+.scene[data-period="dawn"] {
+  --sky-1: #7f9cc0;
+  --sky-2: #e2b3b5;
+  --sky-3: #f8d7aa;
+  --window-star-opacity: 0.18;
+  --sun-opacity: 1;
+  --moon-opacity: 0;
+  --beam: rgba(255, 206, 176, 0.46);
+  --lamp-tint: rgba(255, 190, 110, 0.36);
+}
+
+.scene[data-period="morning"] {
+  --sky-1: #86bdd6;
+  --sky-2: #c6dfd7;
+  --sky-3: #f6dfb2;
+  --window-star-opacity: 0;
+  --sun-opacity: 1;
+  --moon-opacity: 0;
+  --beam: rgba(255, 244, 204, 0.44);
+  --lamp-tint: rgba(255, 200, 116, 0.3);
+}
+
+.scene[data-period="afternoon"] {
+  --sky-1: #79b3d2;
+  --sky-2: #bdd9d2;
+  --sky-3: #f5d7a2;
+  --window-star-opacity: 0;
+  --sun-opacity: 1;
+  --moon-opacity: 0;
+  --beam: rgba(255, 236, 184, 0.4);
+  --lamp-tint: rgba(255, 193, 94, 0.32);
+}
+
+.scene[data-period="dusk"] {
+  --sky-1: #3f4c7c;
+  --sky-2: #b06f86;
+  --sky-3: #f2b37f;
+  --window-star-opacity: 0.42;
+  --sun-opacity: 1;
+  --moon-opacity: 0.38;
+  --beam: rgba(255, 178, 130, 0.32);
+  --lamp-tint: rgba(255, 178, 88, 0.5);
+}
+
+.scene[data-period="night"] {
+  --sky-1: #0d1b35;
+  --sky-2: #1d3655;
+  --sky-3: #4f5e83;
+  --window-star-opacity: 1;
+  --sun-opacity: 0;
+  --moon-opacity: 1;
+  --beam: rgba(175, 196, 224, 0.22);
+  --lamp-tint: rgba(255, 177, 82, 0.5);
+}
+
+/* The same view, repainted by the season outside the window. */
+.scene[data-season="winter"] {
+  --window-hill-far: #dce6ef;
+  --window-hill-mid: #b9cad9;
+  --window-hill-front: #92a9bc;
+  --window-tree: #31556a;
+  --window-cloud: rgba(250, 252, 255, 0.72);
+}
+
+.scene[data-season="spring"] {
+  --window-hill-far: #a8c8a1;
+  --window-hill-mid: #7fac7d;
+  --window-hill-front: #588b60;
+  --window-tree: #4d7a55;
+  --window-cloud: rgba(255, 248, 246, 0.68);
+}
+
+.scene[data-season="summer"] {
+  --window-hill-far: #8eb68a;
+  --window-hill-mid: #659865;
+  --window-hill-front: #407b58;
+  --window-tree: #2e5b48;
+  --window-cloud: rgba(255, 251, 238, 0.64);
+}
+
+.scene[data-season="autumn"] {
+  --window-hill-far: #c49763;
+  --window-hill-mid: #a56447;
+  --window-hill-front: #7c4634;
+  --window-tree: #b65b34;
+  --window-cloud: rgba(255, 240, 224, 0.62);
 }
 
 .scene:focus-visible {
@@ -936,15 +1135,16 @@ h1 em {
   fill: var(--window-sun);
   opacity: var(--sun-opacity);
   filter: drop-shadow(0 0 2cqw rgba(255, 232, 176, 0.7));
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s ease, transform 0.6s ease;
+}
+
+.scene[data-period="dawn"] .window-sun,
+.scene[data-period="dusk"] .window-sun {
+  transform: translateY(26px);
 }
 
 .window-clouds ellipse {
-  fill: rgba(255, 250, 240, 0.56);
-}
-
-[data-theme="night"] .window-clouds ellipse {
-  fill: rgba(156, 174, 207, 0.24);
+  fill: var(--window-cloud);
 }
 
 .window-cottage rect:first-child {
@@ -969,11 +1169,69 @@ h1 em {
 }
 
 .window-pines path {
-  fill: #3d5b4b;
+  fill: var(--window-tree);
 }
 
-[data-theme="night"] .window-pines path {
-  fill: #122a34;
+.window-weather {
+  position: absolute;
+  inset: -12%;
+  z-index: 2;
+  background-repeat: repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.scene[data-season="winter"] .window-weather {
+  opacity: 0.92;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 1.5px, transparent 2.1px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.62) 0 1px, transparent 1.6px);
+  background-size: 34px 42px, 23px 31px;
+  background-position: 0 0, 12px 8px;
+  animation: window-fall 9s linear infinite;
+}
+
+.scene[data-season="spring"] .window-weather {
+  opacity: 0.8;
+  background-image:
+    radial-gradient(circle, rgba(248, 184, 190, 0.88) 0 1.8px, transparent 2.4px),
+    radial-gradient(circle, rgba(255, 246, 231, 0.8) 0 1.4px, transparent 2px);
+  background-size: 40px 46px, 29px 37px;
+  background-position: 0 0, 10px 12px;
+  animation: window-fall 12s linear infinite;
+}
+
+.scene[data-season="summer"] .window-weather {
+  opacity: 0.38;
+  background-image: radial-gradient(circle, rgba(255, 232, 158, 0.9) 0 1.3px, transparent 1.9px);
+  background-size: 36px 44px;
+  animation: window-float 10s ease-in-out infinite alternate;
+}
+
+.scene[data-season="autumn"] .window-weather {
+  opacity: 0.74;
+  background-image:
+    radial-gradient(circle, rgba(222, 123, 66, 0.9) 0 2px, transparent 2.6px),
+    radial-gradient(circle, rgba(241, 180, 84, 0.82) 0 1.5px, transparent 2.1px);
+  background-size: 44px 52px, 31px 39px;
+  background-position: 0 0, 14px 6px;
+  animation: window-fall 11s linear infinite;
+}
+
+.window-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 2.4cqw rgba(255, 255, 255, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.scene[data-season="winter"] .window-view::after {
+  opacity: 0.5;
 }
 
 .window-frame {
@@ -2718,6 +2976,21 @@ h1 em {
   }
 }
 
+@keyframes window-fall {
+  to {
+    background-position: 8px 84px, 20px 74px;
+  }
+}
+
+@keyframes window-float {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 10px 12px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
@@ -2869,6 +3142,18 @@ h1 em {
 
   .poem-paper {
     padding: 32px 22px 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .clock-chip {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .clock-text {
+    display: none;
   }
 }
 
