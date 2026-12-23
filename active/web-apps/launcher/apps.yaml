@@ -357,3 +357,15 @@ apps:
     start_cmd: "node server.mjs 2>&1"
     env:
       PORT: "5113"
+
+  - id: hearthlight
+    name: Hearthlight
+    description: A cozy cottage studio where a little agent named Pip paints generative pictures and writes little poems
+    icon: 🏡
+    subdomain: hearthlight
+    path: ../hearthlight
+    type: node
+    port: 5123
+    start_cmd: "node server.mjs 2>&1"
+    env:
+      PORT: "5123"

@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hearthlight is a tiny cottage studio where a little agent named Pip paints generative pictures and writes little poems for you.">
+  <meta name="theme-color" content="#F4EADB">
+  <title>Hearthlight — Pip’s little cottage studio</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#composer">Skip to the studio</a>
+  <div class="page-grain" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Hearthlight home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="presentation">
+          <rect x="1" y="1" width="46" height="46" rx="15" fill="var(--accent)"/>
+          <path d="M9 23.5 24 11l15 12.5" fill="none" stroke="var(--accent-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.5 22v14.5h21V22" fill="none" stroke="var(--accent-ink)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20.5 36.5V28c0-1.2 1-2.2 2.2-2.2h2.6c1.2 0 2.2 1 2.2 2.2v8.5" fill="var(--accent-ink)"/>
+          <circle cx="24" cy="21" r="3.1" fill="var(--accent-ink)"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">Hearthlight</span>
+        <span class="brand-sub">Pip’s little cottage studio</span>
+      </span>
+    </a>
+
+    <nav class="site-nav" aria-label="Main">
+      <a href="#studio">The studio</a>
+      <a href="#fresh">Fresh from the easel</a>
+      <a href="#scrapbook">Scrapbook <span class="nav-count" id="navCount">3</span></a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="theme-button" id="themeToggle" type="button" aria-label="Switch to lamplight">
+        <svg class="theme-icon theme-icon-day" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20.2 15.2A8.3 8.3 0 0 1 8.8 3.8a8.5 8.5 0 1 0 11.4 11.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        </svg>
+        <svg class="theme-icon theme-icon-night" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M12 2.8v2.3M12 18.9v2.3M2.8 12h2.3M18.9 12h2.3M5.5 5.5l1.6 1.6M16.9 16.9l1.6 1.6M18.5 5.5l-1.6 1.6M7.1 16.9l-1.6 1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <span id="themeLabel">Lamplight</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="studio" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Open late · kettle warm · door unlocked</p>
+        <h1 id="heroTitle">Pull up a chair.<br><em>Pip</em> is making<br>something.</h1>
+        <p class="lede">A little agent lives in a little cottage at the edge of the woods. Ask for a mood, a weather, a small feeling—and Pip will paint a picture and write a poem for you.</p>
+
+        <form class="composer" id="composer" autocomplete="off">
+          <label class="sr-only" for="prompt">What should Pip make?</label>
+          <div class="composer-box">
+            <input id="prompt" name="prompt" type="text" maxlength="140" placeholder="Ask for a mood, a weather, a small feeling…" aria-describedby="composerHint" value="a quiet evening with rain on the roof">
+            <button class="make-button" id="makeButton" type="submit">
+              <span class="make-button-label">Ask Pip to make something</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="prompt-ideas" id="promptIdeas" aria-label="Prompt ideas"></div>
+          <p class="composer-hint" id="composerHint">Pip works with a brush, a rhyme book, and a little procedural magic. No accounts, no uploads—everything stays in your browser.</p>
+        </form>
+      </div>
+
+      <div class="hero-art">
+        <div class="scene-frame">
+          <div class="scene" id="scene" data-making="false" role="button" tabindex="0" aria-label="Inside Pip’s cottage. A little creature in a paint-spattered smock sits beside a glowing fire and an easel. Activate to say hello.">
+            <div class="scene-wallpaper" aria-hidden="true"></div>
+            <div class="sunbeam" aria-hidden="true"></div>
+            <div class="lamp-glow" aria-hidden="true"></div>
+            <div class="baseboard" aria-hidden="true"></div>
+            <div class="floor" aria-hidden="true"></div>
+            <div class="rug" aria-hidden="true"></div>
+
+            <div class="window" aria-hidden="true">
+              <div class="window-view">
+                <svg class="window-landscape" viewBox="0 0 220 260" preserveAspectRatio="none">
+                  <g class="window-stars">
+                    <circle cx="28" cy="38" r="1.6"/><circle cx="64" cy="26" r="1.2"/><circle cx="98" cy="48" r="1.8"/>
+                    <circle cx="126" cy="24" r="1.1"/><circle cx="192" cy="38" r="1.7"/><circle cx="182" cy="88" r="1.2"/>
+                    <circle cx="42" cy="76" r="1.1"/><circle cx="108" cy="86" r="1.3"/><circle cx="72" cy="58" r="0.9"/>
+                  </g>
+                  <circle class="window-moon" cx="154" cy="72" r="22"/>
+                  <circle class="window-sun" cx="158" cy="76" r="24"/>
+                  <g class="window-clouds">
+                    <ellipse cx="62" cy="98" rx="30" ry="9"/>
+                    <ellipse cx="86" cy="92" rx="23" ry="10"/>
+                    <ellipse cx="172" cy="118" rx="28" ry="7"/>
+                  </g>
+                  <path d="M0 176 Q44 152 94 168 T220 160 V260 H0Z" fill="var(--window-hill-far)"/>
+                  <path d="M0 204 Q58 180 114 197 T220 190 V260 H0Z" fill="var(--window-hill-mid)"/>
+                  <g class="window-cottage">
+                    <rect x="116" y="178" width="34" height="22" rx="2"/>
+                    <path d="M109 180 133 161l24 19Z"/>
+                    <rect x="131" y="168" width="7" height="12"/>
+                    <rect x="123" y="186" width="7" height="8" rx="1"/>
+                    <rect x="137" y="186" width="7" height="8" rx="1"/>
+                  </g>
+                  <path d="M0 232 Q66 208 132 226 T220 220 V260 H0Z" fill="var(--window-hill-front)"/>
+                  <g class="window-pines">
+                    <path d="M36 224 48 194l12 30Z M42 204 48 186l6 18Z"/>
+                    <path d="M184 230 198 196l14 34Z M190 208 198 188l8 20Z"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="window-frame"></div>
+              <div class="curtain curtain-left"></div>
+              <div class="curtain curtain-right"></div>
+              <div class="curtain-rod"></div>
+              <div class="windowsill"></div>
+              <svg class="sill-plant" viewBox="0 0 70 94">
+                <path class="plant-stem" d="M35 64C33 48 28 36 24 26M35 62c5-15 10-28 17-36M35 58c-6-10-13-16-22-19" fill="none" stroke="var(--plant-stem)" stroke-width="2.6" stroke-linecap="round"/>
+                <path class="plant-leaf" d="M24 27C13 26 8 18 9 10c8 0 15 6 15 17Z"/>
+                <path class="plant-leaf" d="M52 27c10-4 15-12 13-20-8 1-14 8-13 20Z"/>
+                <path class="plant-leaf" d="M14 40C5 42-1 36 0 28c7-1 13 4 14 12Z"/>
+                <path class="plant-leaf" d="M46 40c7 4 15 2 19-4-6-3-14-2-19 4Z"/>
+                <path class="plant-leaf" d="M32 36c-6-4-8-12-6-19 7 3 10 10 6 19Z"/>
+                <path class="pot" d="M18 60h34l-5 26c-.6 3-3 5-6 5H29c-3 0-5.4-2-6-5Z"/>
+                <rect class="pot-rim" x="15" y="56" width="40" height="8" rx="4"/>
+              </svg>
+            </div>
+
+            <div class="shelf" aria-hidden="true">
+              <svg viewBox="0 0 360 146">
+                <rect x="4" y="116" width="352" height="12" rx="6" fill="rgba(0,0,0,.18)"/>
+                <rect x="0" y="106" width="356" height="13" rx="6" fill="var(--wood-light)"/>
+                <path d="M28 118v16M330 118v16" stroke="var(--wood-dark)" stroke-width="7" stroke-linecap="round"/>
+
+                <rect x="22" y="48" width="50" height="60" rx="8" fill="var(--glass)" stroke="var(--glass-edge)" stroke-width="2"/>
+                <rect x="22" y="78" width="50" height="30" rx="2" fill="var(--jar-water)"/>
+                <rect x="26" y="43" width="42" height="9" rx="4" fill="var(--wood-dark)"/>
+                <path d="M35 46 23 16M48 45 45 10M61 46 73 20" stroke="var(--wood-dark)" stroke-width="4" stroke-linecap="round"/>
+                <path d="M23 16 19 6M45 10 46 0M73 20 79 10" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="36" cy="62" r="2.2" fill="var(--accent)"/>
+                <circle cx="58" cy="68" r="1.8" fill="var(--accent-2)"/>
+
+                <rect x="92" y="46" width="14" height="62" rx="3" fill="var(--book-1)"/>
+                <rect x="108" y="34" width="17" height="74" rx="3" fill="var(--book-2)"/>
+                <rect x="127" y="52" width="13" height="56" rx="3" fill="var(--book-3)"/>
+                <rect x="142" y="42" width="16" height="66" rx="3" fill="var(--book-4)"/>
+                <g transform="rotate(11 164 106)">
+                  <rect x="160" y="48" width="13" height="60" rx="3" fill="var(--book-5)"/>
+                </g>
+
+                <rect x="186" y="94" width="54" height="13" rx="4" fill="var(--book-3)"/>
+                <rect x="190" y="82" width="45" height="12" rx="4" fill="var(--book-1)"/>
+                <rect x="194" y="71" width="38" height="11" rx="4" fill="var(--book-4)"/>
+
+                <path d="M248 78h34l-4 29h-26Z" fill="var(--pot)"/>
+                <rect x="245" y="73" width="40" height="8" rx="4" fill="var(--pot-rim)"/>
+                <path d="M265 74c-2-18-10-29-22-38M265 74c3-16 12-27 24-34M265 74c-8-10-18-14-28-14" fill="none" stroke="var(--plant-stem)" stroke-width="2.8" stroke-linecap="round"/>
+                <path d="M242 37c-8-4-11-12-8-20 8 3 12 11 8 20ZM290 41c9-2 14-9 13-18-8 2-13 9-13 18ZM236 61c-8-1-13-7-13-14 8 0 13 5 13 14ZM288 58c7 1 13-3 15-10-7-1-13 3-15 10Z" fill="var(--plant-leaf)"/>
+
+                <rect x="306" y="52" width="42" height="54" rx="5" fill="var(--wood-dark)"/>
+                <rect x="311" y="57" width="32" height="44" rx="2" fill="var(--paper)"/>
+                <path d="M321 91c0-9 3-15 6-15s6 6 6 15Z" fill="var(--accent)"/>
+                <path d="M323 73c1-8 9-8 10 0Z" fill="var(--accent-2)"/>
+                <rect x="325" y="90" width="4" height="8" rx="2" fill="var(--wood-light)"/>
+                <circle cx="320" cy="66" r="1.4" fill="var(--wood-dark)"/>
+              </svg>
+            </div>
+
+            <div class="lamp" aria-hidden="true">
+              <span class="lamp-cord"></span>
+              <span class="lamp-shade"></span>
+              <span class="lamp-bulb"></span>
+            </div>
+
+            <div class="fireplace" aria-hidden="true">
+              <div class="mantel">
+                <span class="mantel-candle candle-a"></span>
+                <span class="mantel-candle candle-b"></span>
+                <span class="mantel-sprig"></span>
+              </div>
+              <div class="chimney-breast"></div>
+              <div class="firebox">
+                <div class="fire-glow"></div>
+                <span class="log log-a"></span>
+                <span class="log log-b"></span>
+                <span class="flame flame-a"></span>
+                <span class="flame flame-b"></span>
+                <span class="flame flame-c"></span>
+                <div class="kettle">
+                  <span class="kettle-handle"></span>
+                  <span class="kettle-body"></span>
+                  <span class="kettle-spout"></span>
+                  <span class="kettle-lid"></span>
+                  <span class="steam steam-a"></span>
+                  <span class="steam steam-b"></span>
+                  <span class="steam steam-c"></span>
+                </div>
+              </div>
+              <div class="hearth"></div>
+            </div>
+
+            <div class="cat" aria-hidden="true">
+              <svg viewBox="0 0 170 104">
+                <ellipse cx="86" cy="92" rx="62" ry="8" fill="rgba(0,0,0,.18)"/>
+                <g class="cat-body">
+                  <path class="cat-tail" d="M128 76c18 2 28-8 25-22-2-10-14-11-17-2" fill="none" stroke="var(--cat)" stroke-width="11" stroke-linecap="round"/>
+                  <ellipse cx="92" cy="66" rx="50" ry="27" fill="var(--cat)"/>
+                  <path d="M58 50c8-6 18-8 28-7M76 43c8-3 16-3 24-1M102 43c8 0 15 3 22 8" fill="none" stroke="var(--cat-stripe)" stroke-width="4.5" stroke-linecap="round" opacity=".65"/>
+                  <path d="M48 50 44 28l22 13Z" fill="var(--cat)"/>
+                  <path d="M72 41 82 25l10 19Z" fill="var(--cat)"/>
+                  <circle cx="55" cy="56" r="24" fill="var(--cat)"/>
+                  <path d="M42 40c3 4 9 6 15 4M50 34c2 5 7 8 13 8" fill="none" stroke="var(--cat-stripe)" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+                  <path d="M38 56q5 4 10 0M55 56q5 4 10 0" fill="none" stroke="var(--cat-ink)" stroke-width="2.6" stroke-linecap="round"/>
+                  <path d="M51 63c2 2 5 2 7 0" fill="none" stroke="var(--cat-ink)" stroke-width="2" stroke-linecap="round"/>
+                  <ellipse cx="49" cy="62" rx="4" ry="2.8" fill="var(--cat-pink)"/>
+                  <path d="M22 58c8-1 12 0 18 2M22 66c8 1 12 0 18-1" fill="none" stroke="var(--cat-ink)" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+                </g>
+              </svg>
+            </div>
+
+            <div class="easel" aria-hidden="true">
+              <span class="easel-leg easel-leg-left"></span>
+              <span class="easel-leg easel-leg-right"></span>
+              <span class="easel-post"></span>
+              <div class="easel-board">
+                <div class="easel-canvas-wrap" id="easelCanvasWrap">
+                  <canvas id="easelCanvas" width="900" height="900"></canvas>
+                  <span class="easel-tack easel-tack-a"></span>
+                  <span class="easel-tack easel-tack-b"></span>
+                  <span class="easel-sheen"></span>
+                </div>
+              </div>
+              <span class="easel-tray"></span>
+              <span class="easel-rag"></span>
+            </div>
+
+            <div class="pip" aria-hidden="true">
+              <svg viewBox="0 0 300 360">
+                <g class="pip-stool">
+                  <path d="M98 292 88 354M194 292l10 62M106 320h84" stroke="var(--wood-dark)" stroke-width="12" stroke-linecap="round"/>
+                  <rect x="82" y="276" width="128" height="24" rx="12" fill="var(--wood-light)"/>
+                  <rect x="82" y="287" width="128" height="7" rx="3.5" fill="rgba(0,0,0,.16)"/>
+                </g>
+                <g class="pip-bob">
+                  <path class="pip-tail" d="M92 268c-18-2-26-16-20-30 5-12 22-11 27 0" fill="none" stroke="#E7B17B" stroke-width="16" stroke-linecap="round"/>
+                  <path class="pip-leg pip-leg-left" d="M136 276c-2 14-5 25-9 35" fill="none" stroke="#E7B17B" stroke-width="18" stroke-linecap="round"/>
+                  <path class="pip-leg pip-leg-right" d="M170 277c2 14 5 25 10 35" fill="none" stroke="#E7B17B" stroke-width="18" stroke-linecap="round"/>
+                  <ellipse cx="122" cy="319" rx="17" ry="10" fill="#6E4A36" transform="rotate(-8 122 319)"/>
+                  <ellipse cx="186" cy="320" rx="17" ry="10" fill="#6E4A36" transform="rotate(8 186 320)"/>
+
+                  <path class="pip-body" d="M110 272c-8-40 0-88 34-101 32-13 62 18 61 62-1 24-8 39-20 49-18 7-57 5-75-10Z" fill="#E7B17B"/>
+                  <path class="pip-smock" d="M111 270c-9-36-3-79 22-92 10-5 19-5 28 0 32 15 45 54 37 88-4 16-12 25-26 29-22 5-49 0-61-25Z" fill="#F7E8CB"/>
+                  <path d="M138 177c4 8 13 12 21 9 8-2 13-8 15-15" fill="none" stroke="#E8D4B1" stroke-width="4" stroke-linecap="round"/>
+                  <g class="pip-splats">
+                    <circle cx="131" cy="228" r="4.2" fill="#E36D5C"/>
+                    <circle cx="167" cy="244" r="3.2" fill="#6E8F63"/>
+                    <circle cx="184" cy="212" r="4.6" fill="#E5AE4B"/>
+                    <circle cx="146" cy="258" r="2.7" fill="#7BA3B5"/>
+                    <path d="M156 214c4-3 9-1 7 3-2 3-7 2-7-3Z" fill="#D66A58"/>
+                    <circle cx="173" cy="266" r="2.4" fill="#E36D5C"/>
+                  </g>
+                  <path d="M117 186c-12 14-20 32-27 46" fill="none" stroke="#E7B17B" stroke-width="23" stroke-linecap="round"/>
+                  <g class="pip-palette">
+                    <ellipse cx="78" cy="248" rx="43" ry="29" fill="#C98C55" transform="rotate(-16 78 248)"/>
+                    <ellipse cx="77" cy="244" rx="35" ry="22" fill="#D9A064" transform="rotate(-16 77 244)"/>
+                    <ellipse cx="51" cy="251" rx="6.5" ry="5" fill="#A66D40"/>
+                    <circle cx="74" cy="233" r="5.5" fill="#E36D5C"/>
+                    <circle cx="91" cy="239" r="5" fill="#E5AE4B"/>
+                    <circle cx="85" cy="254" r="5" fill="#6E8F63"/>
+                    <circle cx="68" cy="255" r="4.5" fill="#7BA3B5"/>
+                    <circle cx="101" cy="249" r="4" fill="#F7E8CB"/>
+                  </g>
+
+                  <g class="pip-arm-brush">
+                    <path d="M190 191c12 8 27 14 42 18" fill="none" stroke="#E7B17B" stroke-width="22" stroke-linecap="round"/>
+                    <circle cx="236" cy="210" r="12.5" fill="#E7B17B"/>
+                    <path d="M238 208 281 158" stroke="#6E4A36" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M270 169 279 159" stroke="#C8B08A" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M280 158c6-8 12-8 13-2 1 5-4 9-11 8Z" fill="#E36D5C"/>
+                  </g>
+
+                  <g class="pip-head">
+                    <circle cx="110" cy="64" r="25" fill="#E7B17B"/>
+                    <circle cx="198" cy="64" r="25" fill="#E7B17B"/>
+                    <circle cx="110" cy="64" r="13" fill="#EFA891"/>
+                    <circle cx="198" cy="64" r="13" fill="#EFA891"/>
+                    <circle cx="154" cy="111" r="61" fill="#EDB981"/>
+                    <path d="M109 143c17 17 45 25 72 12 11-5 19-13 24-23-3 28-26 48-52 47-24 0-40-13-44-36Z" fill="#E5A970" opacity=".5"/>
+                    <ellipse cx="154" cy="131" rx="35" ry="23" fill="#F8DDBA"/>
+                    <ellipse cx="114" cy="131" rx="9.5" ry="6.5" fill="#EFA18B" opacity=".7"/>
+                    <ellipse cx="194" cy="131" rx="9.5" ry="6.5" fill="#EFA18B" opacity=".7"/>
+                    <g class="pip-eyes">
+                      <ellipse cx="132" cy="110" rx="7" ry="9" fill="#3E2A21"/>
+                      <ellipse cx="176" cy="110" rx="7" ry="9" fill="#3E2A21"/>
+                      <circle cx="130" cy="107" r="2.4" fill="#FFF8EA"/>
+                      <circle cx="174" cy="107" r="2.4" fill="#FFF8EA"/>
+                    </g>
+                    <ellipse cx="154" cy="122" rx="4.2" ry="3.2" fill="#7A4A3B"/>
+                    <path class="pip-mouth" d="M146 131c2 5 6 5 8 1 2 4 6 4 8-1" fill="none" stroke="#7A4A3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M143 82c5-4 12-4 17 0M169 82c5-4 11-4 16 0" fill="none" stroke="#D49662" stroke-width="3.5" stroke-linecap="round"/>
+                    <g class="pip-sprout">
+                      <path d="M154 52c1-12 3-22 5-32" fill="none" stroke="#5F7D48" stroke-width="5" stroke-linecap="round"/>
+                      <path d="M158 24c-2-12 5-20 16-22 2 11-4 20-16 22Z" fill="#7DA25D"/>
+                      <path d="M158 30c1-11 10-17 21-16-1 11-9 17-21 16Z" fill="#93B56D"/>
+                    </g>
+                  </g>
+                </g>
+              </svg>
+            </div>
+
+            <div class="speech" id="speech" role="status" aria-live="polite">
+              <span class="speech-label">Pip says</span>
+              <p id="speechText">I saved you the good chair. What shall we make?</p>
+              <span class="speech-tail" aria-hidden="true"></span>
+            </div>
+
+            <span class="paint-splat splat-a" aria-hidden="true"></span>
+            <span class="paint-splat splat-b" aria-hidden="true"></span>
+            <span class="paint-splat splat-c" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="scene-foot">
+          <span class="scene-status"><span class="status-pulse" aria-hidden="true"></span><span id="sceneStatus">Pip is in the studio</span></span>
+          <span class="scene-tip">Psst—give the cottage a tap to say hello.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="fresh" id="fresh" aria-labelledby="freshTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Fresh from the easel</p>
+          <h2 id="freshTitle">Still a little warm.</h2>
+        </div>
+        <p class="section-note" id="freshNote">Prompted with “a quiet evening with rain on the roof”.</p>
+      </div>
+
+      <div class="fresh-grid">
+        <article class="art-panel" aria-labelledby="artTitle">
+          <div class="art-frame">
+            <div class="art-mat">
+              <canvas id="artCanvas" width="900" height="900" aria-label="Pip’s current painting"></canvas>
+            </div>
+            <span class="frame-corner frame-corner-tl" aria-hidden="true"></span>
+            <span class="frame-corner frame-corner-br" aria-hidden="true"></span>
+          </div>
+          <div class="piece-meta">
+            <div class="piece-heading">
+              <h3 id="artTitle">Rain on the Roof</h3>
+              <p id="artSub">Painted by Pip · watercolor &amp; pixels</p>
+            </div>
+            <div class="piece-actions">
+              <button class="button button-primary" id="keepButton" type="button" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h12a1 1 0 0 1 1 1v14l-7-4.2-7 4.2v-14a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                <span id="keepButtonLabel">Keep in scrapbook</span>
+              </button>
+              <button class="button" id="downloadButton" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Download</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <article class="poem-panel" aria-labelledby="poemTitle">
+          <div class="poem-paper" id="poemPaper">
+            <span class="poem-tape" aria-hidden="true"></span>
+            <p class="poem-kicker">A poem for the tea tin</p>
+            <h3 class="poem-title" id="poemTitle">Rain on the Roof</h3>
+            <div class="poem-body" id="poemBody"></div>
+            <p class="poem-signature" id="poemSignature">— Pip</p>
+            <svg class="poem-doodle" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M18 54c0-17 6-31 18-42" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M35 23c-1-9 5-15 14-16-1 9-6 14-14 16ZM34 32c8-3 15 0 19 8-8 3-15 0-19-8ZM26 42c-7-2-10-8-9-15 7 2 11 7 9 15ZM21 53c7-2 13 2 15 9-7 2-13 0-15-9Z" fill="currentColor" opacity=".7"/>
+            </svg>
+          </div>
+          <div class="poem-actions">
+            <button class="button" id="copyPoemButton" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span id="copyPoemLabel">Copy poem</span>
+            </button>
+            <span class="poem-note">No two visits make the same one.</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="scrapbook" id="scrapbook" aria-labelledby="scrapbookTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Kept on the shelf</p>
+          <h2 id="scrapbookTitle">Pip’s scrapbook</h2>
+        </div>
+        <p class="section-note scrapbook-note">
+          Saved in this browser, like a jar of buttons.
+          <button class="text-button" id="clearScrapbook" type="button">Clear the scrapbook</button>
+        </p>
+      </div>
+
+      <div class="scrapbook-grid" id="scrapbookGrid"></div>
+
+      <div class="empty-state" id="emptyState" hidden>
+        <span class="empty-art" aria-hidden="true">✿</span>
+        <h3>The shelf is empty for now.</h3>
+        <p>Keep a piece from the easel, or let Pip put the three house favorites back.</p>
+        <button class="button button-primary" id="restoreFavorites" type="button">Put Pip’s favorites back</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="presentation">
+          <path d="M9 23.5 24 11l15 12.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13.5 22v14.5h21V22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 39c-5.5-3.5-8-7-8-10.5 0-3 3.5-4.5 8-1 4.5-3.5 8-2 8 1 0 3.5-2.5 7-8 10.5Z" fill="var(--accent)"/>
+        </svg>
+      </div>
+      <p class="footer-quote">“The kettle is on. You are welcome here.”</p>
+      <p class="footer-copy">Hearthlight is a tiny, offline-friendly studio. Every painting and poem is made right here in your browser from a prompt, a seed, and a little affection.</p>
+      <div class="footer-meta">
+        <span>Pip’s cottage · a small corner of the megarepo</span>
+        <a href="#top">Back to the door ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -54,6 +54,10 @@ KNOWN_APPS = {
         "dir": REPO_ROOT / "active" / "web-apps" / "ammo-compare",
         "server_script": "server.mjs",
     },
+    "hearthlight": {
+        "dir": REPO_ROOT / "active" / "web-apps" / "hearthlight",
+        "server_script": "server.mjs",
+    },
 }
 
 
@@ -256,6 +260,7 @@ def check() -> int:
         "gamebase": check_python_flask,
         "steampunk-tetris": check_steampunk_tetris,
         "ammo-compare": check_node_static,
+        "hearthlight": check_node_sim,
     }
     exit_code = checkers[args.app_name](app, args)
 

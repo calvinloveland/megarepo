@@ -1,0 +1,11 @@
+{
+  "name": "hearthlight",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hearthlight — a cozy cottage studio where a little agent paints generative pictures and writes little poems",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

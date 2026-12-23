@@ -25,6 +25,8 @@ Standalone web applications for various use cases.
 
 ### Arts & Culture
 - [**vernissage**](../vernissage/README.md) - Next.js + TypeScript prototype for reviewing artworks, artists, exhibitions, and museum visits with an Art Nouveau visual system
+- [**hearthlight**](../hearthlight/README.md) - Tiny cottage studio where Pip paints procedural Canvas art and writes rhymed poems; vanilla HTML/CSS/JS with a browser-local scrapbook
+  - [Design & architecture](../hearthlight/docs/index.md)
 
 ## Shared Web Systems
 
