@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-#define CALNIX_FW_VERSION "0.1.0"
+#define CALNIX_FW_VERSION "0.2.0"
 
 // ESP32-2432S028R ("Cheap Yellow Display") pins not already set via TFT_eSPI flags.
 #define TOUCH_CS_PIN 33

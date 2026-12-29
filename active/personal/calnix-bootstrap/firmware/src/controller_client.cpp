@@ -53,11 +53,42 @@ static bool parseControllerPayload(const String &payload) {
   controller.version = jsonString(doc["version"]);
   controller.auth_key_configured = doc["auth_key_configured"] | false;
   controller.auto_bootstrap = doc["auto_bootstrap"] | false;
+  controller.netboot_available = doc["netboot_available"] | false;
   JsonObject summary = doc["summary"].as<JsonObject>();
   controller.summary_total = summary["total"] | 0;
   controller.summary_done = summary["done"] | 0;
   controller.summary_running = summary["running"] | 0;
   controller.summary_errors = summary["errors"] | 0;
+
+  JsonObject sys = doc["system"].as<JsonObject>();
+  controller.system.valid = !sys.isNull();
+  if (controller.system.valid) {
+    SystemStatus &s = controller.system;
+    s.hostname = jsonString(sys["hostname"]);
+    s.uptime_s = sys["uptime_s"] | 0;
+    s.load1 = sys["load1"] | 0.0f;
+    s.cpus = sys["cpus"] | 1;
+    s.mem_used_pct = sys["mem_used_pct"] | 0;
+    s.disk_used_pct = sys["disk_used_pct"] | 0;
+    s.local_time = jsonString(sys["local_time"]);
+    s.local_date = jsonString(sys["local_date"]);
+    s.online_peers = sys["online_peers"] | 0;
+    s.total_peers = sys["total_peers"] | 0;
+    s.peer_count = 0;
+    JsonArray peers = sys["peers"].as<JsonArray>();
+    for (JsonVariant peer_value : peers) {
+      if (s.peer_count >= MAX_PEERS) {
+        break;
+      }
+      JsonObject peer = peer_value.as<JsonObject>();
+      PeerInfo &p = s.peers[s.peer_count];
+      p.name = jsonString(peer["name"]);
+      p.ip = jsonString(peer["ip"]);
+      p.os = jsonString(peer["os"]);
+      p.online = peer["online"] | false;
+      s.peer_count++;
+    }
+  }
 
   int count = 0;
   JsonArray targets = doc["targets"].as<JsonArray>();

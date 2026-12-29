@@ -96,9 +96,15 @@ The script prompts for the WiFi password without echoing it (or accepts `--passw
 - Captive portal setup when WiFi missing or join times out.
 - Polls controller `/api/status?device=<name>` every 2 seconds.
 - Displays controller connectivity, auth-key status, target list, per-step Nix/Tailscale/tailnet state, and errors.
+- Status screensaver when idle: after 12s without an active bootstrap it cycles every 6s through
+  clock/controller overview, system resource bars (load/RAM/disk), tailnet peer online state,
+  and bootstrap readiness/target summary. Any touch wakes the normal bootstrap console.
 - Touch footer: `SCAN` (trigger discovery), `NEXT` (cycle targets), `BOOT` (trigger selected target).
 - Local web UI at the console IP (`/`) mirrors status; `/config` changes WiFi/controller settings.
 - RGB LED: blue setup, yellow connecting, green ready/done, cyan bootstrapping, red error/offline.
+
+Controller `/api/status` includes a cached `system` snapshot (hostname, uptime, load, memory/disk
+percentages, local time/date, and tailnet peers with online state) used by the screensaver.
 
 ## Controller API (used by console)
 
