@@ -7,6 +7,18 @@
 let
   cfg = config.calnix.bootstrapPxe;
 
+  pxeAutoexec = pkgs.writeText "autoexec.ipxe" ''
+    #!ipxe
+    :start
+    dhcp || goto retry
+    chain http://${cfg.serverAddress}:${toString cfg.controllerPort}/netboot/boot.ipxe || goto retry
+    exit
+    :retry
+    echo Calnix bootstrap: DHCP/chain failed, retrying...
+    sleep 2
+    goto start
+  '';
+
   pxeTftpRoot = pkgs.linkFarm "calnix-bootstrap-pxe-tftp" [
     {
       name = "ipxe.efi";
@@ -15,6 +27,10 @@ let
     {
       name = "undionly.kpxe";
       path = "${pkgs.ipxe}/undionly.kpxe";
+    }
+    {
+      name = "autoexec.ipxe";
+      path = "${pxeAutoexec}";
     }
   ];
 in
@@ -68,6 +84,10 @@ in
           "set:ipxe,175"
           "set:efi-x86_64,option:client-arch,7"
           "set:efi-x86_64,option:client-arch,9"
+        ];
+        dhcp-pxe-vendor = [
+          "PXEClient"
+          "iPXE"
         ];
         pxe-service = [
           "tag:!ipxe,tag:efi-x86_64,x86-64_EFI,Calnix Bootstrap iPXE,ipxe.efi,${cfg.serverAddress}"
