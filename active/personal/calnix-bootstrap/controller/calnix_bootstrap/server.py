@@ -23,6 +23,7 @@ from .discovery import (
 from .models import StateStore, Target
 from .provisioner import ProvisionConfig, ProvisionError, load_auth_key, provision_target
 from .remote import SSHExecutor
+from .sysinfo import collect_system_status
 
 LOG = logging.getLogger("calnix_bootstrap")
 
@@ -59,6 +60,8 @@ class BootstrapServer:
         self._auto_thread: threading.Thread | None = None
         self._last_scan = 0.0
         self._scan_lock = threading.Lock()
+        self._status_cache: tuple[float, dict[str, Any]] = (0.0, {})
+        self._status_lock = threading.Lock()
 
     def auth_key(self) -> str:
         return load_auth_key(self.config.auth_key_file)
@@ -194,6 +197,7 @@ class BootstrapServer:
             "auth_key_configured": bool(self.auth_key()),
             "auto_bootstrap": self.config.auto_bootstrap,
             "netboot_available": self.netboot_available(),
+            "system": self.system_status(),
             "summary": self.store.summary(),
             "targets": targets,
             "devices": devices[-6:],
@@ -202,6 +206,16 @@ class BootstrapServer:
     def netboot_available(self) -> bool:
         required = ("boot.ipxe", "bzImage", "initrd")
         return all((self.config.netboot_dir / name).is_file() for name in required)
+
+    def system_status(self) -> dict[str, Any]:
+        now = time.time()
+        with self._status_lock:
+            cached_at, cached = self._status_cache
+            if cached and now - cached_at < 5.0:
+                return cached
+            fresh = collect_system_status()
+            self._status_cache = (now, fresh)
+            return fresh
 
     def create_http_server(self) -> ThreadingHTTPServer:
         server_ref = self

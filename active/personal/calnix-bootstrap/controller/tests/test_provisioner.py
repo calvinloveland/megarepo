@@ -258,6 +258,9 @@ def test_http_api(tmp_path):
             assert payload["targets"][0]["name"] == "newbox"
             assert payload["devices"][0]["id"] == "cyd-test"
             assert payload["auth_key_configured"] is False
+            assert "local_time" in payload["system"]
+            assert isinstance(payload["system"]["mem_used_pct"], int)
+            assert "peers" in payload["system"]
 
         with urllib.request.urlopen(base + "/", timeout=3) as response:
             body = response.read().decode()

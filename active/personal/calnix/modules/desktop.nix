@@ -13,11 +13,9 @@ let
       wrapProgram "$out/bin/orca-slicer" --unset LD_LIBRARY_PATH
     '';
   };
-  epkowaBackend = pkgs.epkowa.override {
-    # The default plugin set currently pulls in a broken gt-x820 bundle.
-    # Keep the backend available while the separate ET-2850 detection issue is unresolved.
-    plugins = { };
-  };
+  # Epson legacy epkowa backend is intentionally omitted: its upstream tarball
+  # is no longer reliably fetchable, and epsonscan2 + sane-airscan cover the
+  # current Epson ET-2850 setup.
 in
 {
   # Desktop environment configuration shared by all desktop hosts
@@ -132,7 +130,6 @@ in
     fortune-kind # good fortunes
     libnotify # desktop notifications (used by screenshot script)
     libreoffice # Office suite for documents, spreadsheets, presentations
-    naps2 # Document scanning workflow
     chirp # Radio programming tool
     (handbrake.override { useGtk = true; }) # HandBrake GUI build
     (writeShellScriptBin "handbrake" ''exec ${handbrake}/bin/ghb "$@"'') # Friendly GUI launcher
@@ -175,18 +172,16 @@ in
   hardware.sane = {
     enable = true;
     extraBackends = with pkgs; [
-      epkowaBackend # Legacy Epson backend kept build-safe while ET-2850 support is investigated
       epsonscan2 # Epson Scan 2 for newer multifunction devices
       sane-airscan # AirScan/eSCL for network discovery
     ];
   };
-  services.udev.packages = with pkgs; [ epkowaBackend epsonscan2 ];
+  services.udev.packages = with pkgs; [ epsonscan2 ];
   environment.etc."sane.d/dll.conf".text =
     let
       baseDllConf = builtins.readFile "${pkgs.sane-backends}/etc/sane.d/dll.conf";
     in
     baseDllConf + ''
-epkowa
 epsonscan2
 airscan
 '';

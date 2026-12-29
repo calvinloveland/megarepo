@@ -293,6 +293,20 @@ PY
               path = "${netboot.config.system.build.netbootIpxeScript}/netboot.ipxe";
             }
           ];
+          # Disk layout script used by nixos-anywhere for the dash host.
+          dash-disk = pkgsFor.writeShellScriptBin "dash-disk" ''
+            export PATH=${pkgsFor.lib.makeBinPath (with pkgsFor; [
+              bash
+              gptfdisk
+              parted
+              dosfstools
+              e2fsprogs
+              util-linux
+              coreutils
+              systemd
+            ])}
+            ${builtins.readFile ./hosts/dash/disk.sh}
+          '';
         }
       );
 
@@ -367,6 +381,21 @@ PY
             }
             home-manager.nixosModules.home-manager
             ./hosts/haswell/configuration.nix
+          ];
+        };
+
+        # ASUS MiniPC PN50 (Ryzen 5 4500U, 16GB RAM, 512GB NVMe)
+        dash = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = {
+            inherit inputs packageHealth;
+          };
+          modules = [
+            {
+              nixpkgs.overlays = commonOverlays;
+            }
+            home-manager.nixosModules.home-manager
+            ./hosts/dash/configuration.nix
           ];
         };
 
