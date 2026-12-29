@@ -5,6 +5,7 @@ Personal system configuration and dotfiles.
 ## NixOS Configuration
 
 - [**calnix**](../calnix/README.md) - Complete NixOS system configuration
+- [**calnix-bootstrap**](../calnix-bootstrap/docs/index.md) - ESP32 bootstrap console + idempotent Nix/Tailscale controller for new machines
   - [Environment Status](../calnix/ENVIRONMENT_STATUS.md) - Current environment state
   - [Test Status](../calnix/TEST_STATUS.md) - Configuration test results
   - Documentation:

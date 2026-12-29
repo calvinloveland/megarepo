@@ -65,7 +65,9 @@ class SSHExecutor:
             argv.extend(["-p", str(self.port)])
         argv.extend(self.extra_options)
         argv.append(f"{self.user}@{self.target}")
-        argv.append(command)
+        # Always execute through POSIX sh so targets whose login shell is fish
+        # (like Calnix hosts) can still run provisioning scripts.
+        argv.append("sh -c " + shlex.quote(command))
         return argv
 
     def run(self, command: str, *, stdin: str | None = None, timeout: int = 120) -> CommandResult:

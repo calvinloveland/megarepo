@@ -1,0 +1,16 @@
+[Unit]
+Description=Calnix bootstrap controller (machine bootstrap + ESP32 console API)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO_ROOT@/controller
+Environment=PYTHONPATH=@REPO_ROOT@/controller
+Environment=CALNIX_TAILSCALE_AUTH_KEY_FILE=%h/.config/calnix-bootstrap/tailscale-auth-key
+ExecStart=@PYTHON@ -m calnix_bootstrap serve --host 0.0.0.0 --port 8787 --auth-key-file %h/.config/calnix-bootstrap/tailscale-auth-key --state-file %h/.local/state/calnix-bootstrap/state.json --inventory-file %h/.config/calnix-bootstrap/inventory.json --log-level info
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

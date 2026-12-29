@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calnix-bootstrap"
+version = "0.1.0"
+description = "Idempotent Calnix machine bootstrap controller + ESP32 console API"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+calnix-bootstrap = "calnix_bootstrap.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["calnix_bootstrap*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

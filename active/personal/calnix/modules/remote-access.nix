@@ -20,9 +20,11 @@
   # Also explicitly allowed on tailscale0 for tailnet access.
   networking.firewall = {
     checkReversePath = "loose";
-    allowedTCPPorts = [ 22 ];
+    # 8787 serves the Calnix bootstrap controller API/dashboard for the ESP32
+    # bootstrap console and bootstrap-image hosts on LAN/Tailscale.
+    allowedTCPPorts = [ 22 8787 ];
     interfaces.tailscale0 = {
-      allowedTCPPorts = [ 22 ];
+      allowedTCPPorts = [ 22 8787 ];
       allowedUDPPortRanges = [
         {
           from = 60000;

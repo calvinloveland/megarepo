@@ -16,6 +16,11 @@ in
     # NetworkManager for both Ethernet (DHCP) and Wi-Fi onboarding
     networking.networkmanager.enable = true;
 
+    # Tailscale is installed and running so the controller can enroll this
+    # live image onto the tailnet over SSH (tailscale up --auth-key ...).
+    services.tailscale.enable = true;
+    networking.firewall.trustedInterfaces = [ "tailscale0" ];
+
     # mDNS for same-LAN discovery ("bootstrap.local")
     services.avahi = {
       enable = true;
@@ -30,6 +35,7 @@ in
 
     # Tools useful for connectivity debugging
     environment.systemPackages = with pkgs; [
+      tailscale
       networkmanagerapplet # nm-applet tray icon (if DE present)
       nmap # network scanning
       iw # wireless tools
