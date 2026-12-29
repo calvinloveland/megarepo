@@ -13,7 +13,12 @@
     ../../modules/openvino.nix
     ../../homely-man.nix
     ../../python-dev.nix
+    ../../modules/bootstrap-pxe.nix
   ];
+
+  # PXE proxyDHCP/TFTP server so blank machines on the LAN can netboot the
+  # Calnix bootstrap image from this controller host.
+  calnix.bootstrapPxe.enable = true;
 
   # Disable documentation to work around Python 3.12 doc build issue
   documentation.enable = false;

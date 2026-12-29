@@ -268,11 +268,33 @@ PY
     in
     {
       inherit devShells;
-      packages = lib.genAttrs supportedSystems (system: {
-        openvino-runtime = openvinoContexts.${system}.openvinoRuntime;
-        # Bootstrap ISO image (derived from bootstrap-image nixosConfig)
-        bootstrap-iso = self.nixosConfigurations.bootstrap-image.config.system.build.isoImage;
-      });
+      packages = lib.genAttrs supportedSystems (
+        system:
+        let
+          pkgsFor = mkPkgs system;
+          netboot = self.nixosConfigurations.bootstrap-netboot;
+        in
+        {
+          openvino-runtime = openvinoContexts.${system}.openvinoRuntime;
+          # Bootstrap ISO image (derived from bootstrap-image nixosConfig)
+          bootstrap-iso = self.nixosConfigurations.bootstrap-image.config.system.build.isoImage;
+          # Netboot kernel/initrd + iPXE script for PXE boots from the controller.
+          bootstrap-netboot = pkgsFor.linkFarm "calnix-bootstrap-netboot" [
+            {
+              name = "bzImage";
+              path = "${netboot.config.system.build.kernel}/${netboot.config.system.boot.loader.kernelFile}";
+            }
+            {
+              name = "initrd";
+              path = "${netboot.config.system.build.netbootRamdisk}/initrd";
+            }
+            {
+              name = "netboot.ipxe";
+              path = "${netboot.config.system.build.netbootIpxeScript}/netboot.ipxe";
+            }
+          ];
+        }
+      );
 
       nixosConfigurations = {
         # Bootable live USB image for enrolling new machines
@@ -287,6 +309,18 @@ PY
           modules = [
             "${nixpkgs}/nixos/modules/installer/cd-dvd/iso-image.nix"
             ./hosts/bootstrap-image/configuration.nix
+          ];
+        };
+        # Netboot/PXE live image served by the controller for blank machines
+        bootstrap-netboot = nixpkgs.lib.nixosSystem {
+          system = "x86_64-linux";
+          specialArgs = {
+            inherit inputs;
+            packageHealth = { };
+          };
+          modules = [
+            "${nixpkgs}/nixos/modules/installer/netboot/netboot.nix"
+            ./hosts/bootstrap-netboot/configuration.nix
           ];
         };
         # ThinkPad configuration with gaming

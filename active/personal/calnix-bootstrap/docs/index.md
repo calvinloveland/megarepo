@@ -113,3 +113,30 @@ The script prompts for the WiFi password without echoing it (or accepts `--passw
 ## Calnix Bootstrap Image Integration
 
 The existing `hosts/bootstrap-image` live image publishes mDNS `calnix-bootstrap.local`, enables key-only SSH for the controller key, and now also enables the Tailscale service/package so the controller can run `tailscale up --auth-key` over SSH as soon as the live machine appears on the LAN. The controller then verifies the machine is on the tailnet and reports the tailnet IP on the ESP32 display.
+
+## PXE / Netboot on the LAN
+
+The controller host can also netboot a blank machine that is wired into the same LAN
+(the router keeps serving DHCP; dnsmasq only acts as a proxyDHCP/PXE boot server):
+
+- NixOS module: `modules/bootstrap-pxe.nix` (enabled on `1337book` in this repo).
+  It runs dnsmasq in proxy-DHCP mode on `wlp0s20f3`, serves `ipxe.efi`/`undionly.kpxe`
+  over TFTP, and points iPXE at `http://192.168.1.234:8787/netboot/boot.ipxe`.
+- Netboot image: `bootstrap-netboot` NixOS configuration + `nix build .#bootstrap-netboot`
+  produces `bzImage`, `initrd`, and `netboot.ipxe`.
+- Controller HTTP serves staged files from `~/.local/state/calnix-bootstrap/netboot` at
+  `/netboot/<file>` (check `netboot_available` in `GET /api/status`).
+- Stage the build with:
+
+```bash
+cd active/personal/calnix
+nix build .#bootstrap-netboot --out-link /tmp/netboot-result
+install -d ~/.local/state/calnix-bootstrap/netboot
+cp -L /tmp/netboot-result/bzImage /tmp/netboot-result/initrd ~/.local/state/calnix-bootstrap/netboot/
+# Generate boot.ipxe from netboot.ipxe with absolute http://<controller>:8787/netboot URLs
+```
+
+Enable network boot (PXE IPv4) on the target for UEFI (Secure Boot must be off unless
+using signed boot files). The ESP32 console shows the target once the live NixOS image
+comes up and announces `calnix-bootstrap.local`; the controller then completes the
+idempotent Nix/Tailscale provisioning (Tailscale auth key required for the tailnet step).

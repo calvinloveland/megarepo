@@ -37,6 +37,9 @@ class ServerConfig:
         default_factory=lambda: Path("~/.local/state/calnix-bootstrap/state.json").expanduser()
     )
     inventory_file: Path = dataclasses.field(default_factory=lambda: DEFAULT_INVENTORY.expanduser())
+    netboot_dir: Path = dataclasses.field(
+        default_factory=lambda: Path("~/.local/state/calnix-bootstrap/netboot").expanduser()
+    )
     ssh_key_file: str | None = None
     auto_scan: bool = True
     auto_bootstrap: bool = True
@@ -190,10 +193,15 @@ class BootstrapServer:
             "updated_at": time.time(),
             "auth_key_configured": bool(self.auth_key()),
             "auto_bootstrap": self.config.auto_bootstrap,
+            "netboot_available": self.netboot_available(),
             "summary": self.store.summary(),
             "targets": targets,
             "devices": devices[-6:],
         }
+
+    def netboot_available(self) -> bool:
+        required = ("boot.ipxe", "bzImage", "initrd")
+        return all((self.config.netboot_dir / name).is_file() for name in required)
 
     def create_http_server(self) -> ThreadingHTTPServer:
         server_ref = self
@@ -270,6 +278,36 @@ class BootstrapServer:
                 if path == "/favicon.ico":
                     self.send_response(HTTPStatus.NO_CONTENT)
                     self.end_headers()
+                    return
+                if path.startswith("/netboot/"):
+                    filename = path[len("/netboot/") :]
+                    if not filename or "/" in filename or filename.startswith("."):
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                        return
+                    file_path = server_ref.config.netboot_dir / filename
+                    if not file_path.is_file():
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
+                        return
+                    content_type = (
+                        "text/plain; charset=utf-8"
+                        if file_path.suffix in (".ipxe", ".txt")
+                        else "application/octet-stream"
+                    )
+                    size = file_path.stat().st_size
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", content_type)
+                    self.send_header("Content-Length", str(size))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    try:
+                        with file_path.open("rb") as handle:
+                            while True:
+                                chunk = handle.read(1024 * 128)
+                                if not chunk:
+                                    break
+                                self.wfile.write(chunk)
+                    except (BrokenPipeError, ConnectionResetError):
+                        return
                     return
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "not found"})
 

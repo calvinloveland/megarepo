@@ -4,6 +4,7 @@ import json
 import socket
 import struct
 import threading
+import urllib.error
 import urllib.request
 
 import pytest
@@ -225,6 +226,7 @@ def test_http_api(tmp_path):
         port=0,
         state_file=tmp_path / "state.json",
         inventory_file=tmp_path / "inventory.json",
+        netboot_dir=tmp_path / "netboot",
         auto_scan=False,
         auto_bootstrap=False,
         auth_key_file=str(tmp_path / "missing-key"),
@@ -260,6 +262,17 @@ def test_http_api(tmp_path):
         with urllib.request.urlopen(base + "/", timeout=3) as response:
             body = response.read().decode()
             assert "Calnix Bootstrap" in body
+
+        netboot_dir = tmp_path / "netboot"
+        netboot_dir.mkdir()
+        (netboot_dir / "boot.ipxe").write_text("#!ipxe\necho hi\n")
+        with urllib.request.urlopen(base + "/netboot/boot.ipxe", timeout=3) as response:
+            assert response.read().decode().startswith("#!ipxe")
+        try:
+            urllib.request.urlopen(base + "/netboot/../state.json", timeout=3)
+            raise AssertionError("path traversal should fail")
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 404
 
         request = urllib.request.Request(base + "/api/targets/newbox", method="DELETE")
         with urllib.request.urlopen(request, timeout=3) as response:

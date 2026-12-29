@@ -44,6 +44,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
         auth_key_file=args.auth_key_file,
         state_file=Path(args.state_file).expanduser(),
         inventory_file=Path(args.inventory_file).expanduser(),
+        netboot_dir=Path(args.netboot_dir).expanduser(),
         ssh_key_file=args.ssh_key_file,
         auto_scan=not args.no_auto_scan,
         auto_bootstrap=not args.no_auto_bootstrap,
@@ -184,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--auth-key-file", default=None)
     serve.add_argument("--state-file", default="~/.local/state/calnix-bootstrap/state.json")
     serve.add_argument("--inventory-file", default=str(DEFAULT_INVENTORY))
+    serve.add_argument("--netboot-dir", default="~/.local/state/calnix-bootstrap/netboot")
     serve.add_argument("--ssh-key-file", default=None)
     serve.add_argument("--scan-interval", type=float, default=5.0)
     serve.add_argument("--wait-timeout", type=int, default=20)
