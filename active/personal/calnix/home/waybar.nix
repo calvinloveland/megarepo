@@ -5,7 +5,7 @@
     enable = true;
     systemd = {
       enable = true;
-      targets = [ "sway-session.target" ]; # Ensure waybar starts with Sway
+      target = "sway-session.target"; # Ensure waybar starts with Sway
     };
     settings = {
       mainBar = {
@@ -24,6 +24,7 @@
           "memory"
           "custom/temperature" # Use our custom temperature module only
           "disk"
+          "custom/warden"
           "battery"
           "network#wifi"
           "network#ethernet"
@@ -58,6 +59,18 @@
           interval = 30;
           tooltip-format = "Disk usage: {used} used out of {total} on {path} ({percentage_used}%)";
           on-click = "kitty -e ncdu /";
+        };
+
+        # Warden host health — data from the local wardend API (no privileges
+        # needed). Colour reflects the worst check; ⇅ means the calnix flake is
+        # newer than the running generation. Click lists checks (and offers a
+        # rebuild when one is pending).
+        "custom/warden" = {
+          exec = "calnix-waybar-warden";
+          return-type = "json";
+          interval = 30;
+          tooltip = true;
+          on-click = "calnix-waybar-warden menu";
         };
 
         # CPU temperature using custom script for reliability
@@ -280,6 +293,7 @@
       #pulseaudio,
       #backlight,
       #custom-weather,
+      #custom-warden,
       #clock,
       #custom-media {
         background: @surface;
@@ -298,6 +312,7 @@
       #pulseaudio:hover,
       #backlight:hover,
       #custom-weather:hover,
+      #custom-warden:hover,
       #clock:hover,
       #custom-media:hover {
         background: @surfaceHover;
@@ -326,6 +341,26 @@
       #backlight { border-left: 3px solid @warning; }
       #custom-weather { border-left: 3px solid #94e2d5; }
       #clock { border-left: 3px solid @success; }
+
+      /* Warden host health chip */
+      #custom-warden {
+        border-left: 3px solid @success;
+      }
+      #custom-warden.warn {
+        background: rgba(249, 226, 175, 0.25);
+        border-left-color: @warning;
+        color: @warning;
+      }
+      #custom-warden.fail {
+        background: rgba(243, 139, 168, 0.3);
+        border-left-color: @danger;
+        color: @danger;
+        font-weight: 700;
+      }
+      #custom-warden.unknown {
+        border-left-color: @muted;
+        color: @muted;
+      }
 
       /* Battery states */
       #battery {

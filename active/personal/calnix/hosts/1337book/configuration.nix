@@ -98,6 +98,10 @@
         enable = true;
         interval = "*:0/5";
       };
+      tailscale = {
+        enable = true;
+        interval = "*:0/5";
+      };
       system-config = {
         enable = true;
         interval = "daily";
@@ -105,7 +109,10 @@
       };
     };
 
-    autoRemediate.enable = true;
+    autoRemediate = {
+      enable = true;
+      interval = "*:0/5";
+    };
     pi.enable = true;
     pi.autopilot.enable = true;
     peerApi.enable = true;
@@ -113,6 +120,7 @@
     peers = {
       haswell = { host = "haswell"; enabled = true; };
       thinker = { host = "thinker"; enabled = true; };
+      dash = { host = "dash"; enabled = true; };
     };
 
     # Backups — back up to haswell server via restic/SFTP

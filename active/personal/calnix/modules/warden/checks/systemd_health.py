@@ -33,7 +33,9 @@ def get_config() -> dict[str, Any]:
 
 
 def check_systemd_health(config: dict[str, Any]) -> dict[str, Any]:
-    include_units = config.get("include_units", None)  # None = all
+    # Essential units that must be active even if systemd does not mark them
+    # failed (e.g. sshd stopped cleanly, leaving the host unmanageable).
+    include_units = config.get("include_units", ["sshd.service", "tailscaled.service"])
     check_overall = config.get("check_overall_state", True)
 
     failed_units: list[dict[str, Any]] = []
@@ -112,6 +114,34 @@ def check_systemd_health(config: dict[str, Any]) -> dict[str, Any]:
 
     except (subprocess.TimeoutExpired, FileNotFoundError) as e:
         messages.append(f"Cannot list units: {e}")
+
+    # Check explicitly required units are active as well.
+    active_names = {u["unit"] for u in failed_units}
+    for unit in include_units or []:
+        if unit in active_names:
+            continue
+        try:
+            result = subprocess.run(
+                ["systemctl", "is-active", unit],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            state = result.stdout.strip() or "unknown"
+            if result.returncode != 0:
+                failed_units.append({
+                    "unit": unit,
+                    "load": "loaded",
+                    "active": state if state != "unknown" else "inactive",
+                    "sub": "required",
+                })
+                active_names.add(unit)
+                worst_status = "fail"
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            continue
+    if any(u.get("sub") == "required" for u in failed_units):
+        required = [u["unit"] for u in failed_units if u.get("sub") == "required"]
+        messages.append(f"Required units inactive: {', '.join(required)}")
 
     if not messages:
         messages.append("All systemd units healthy")

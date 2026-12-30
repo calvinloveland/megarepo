@@ -70,9 +70,12 @@
         enable = true;
         interval = "hourly";
       };
-      # peer-health and cross-host-disks disabled: check scripts don't exist yet
       peer-health = {
-        enable = false;
+        enable = true;
+        interval = "*:0/5";
+      };
+      tailscale = {
+        enable = true;
         interval = "*:0/5";
       };
       cross-host-disks = {
@@ -113,7 +116,10 @@
     };
 
     # Auto-remediate failing checks
-    autoRemediate.enable = true;
+    autoRemediate = {
+      enable = true;
+      interval = "*:0/5";
+    };
 
     # Pi integration — loads pi-warden extension automatically
     pi.enable = true;
@@ -150,6 +156,7 @@
     peers = {
       thinker = { host = "thinker"; enabled = true; };
       "1337book" = { host = "1337book"; enabled = true; };
+      dash = { host = "dash"; enabled = true; };
     };
   };
 

@@ -52,7 +52,7 @@ def _query_peer(host: str, port: int = 9090) -> dict[str, Any] | None:
     url = f"http://{host}:{port}/warden/health"
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read())
             return data
     except Exception as e:
@@ -94,7 +94,10 @@ def check_peer_health(config: dict[str, Any]) -> dict[str, Any]:
         else:
             peer_data["status"] = "unreachable"
             unreachable_count += 1
-            worst_status = "fail"
+            # A peer being offline is a warning for this host, not a failure: a
+            # single dead machine must not make every other machine look sick.
+            if worst_status == "pass":
+                worst_status = "warn"
 
         results[peer_name] = peer_data
 

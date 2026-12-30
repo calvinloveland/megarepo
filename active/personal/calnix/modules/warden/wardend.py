@@ -139,6 +139,20 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
             "fail_count": sum(1 for c in checks.values() if c.get("status") == "fail"),
             "overall": "healthy" if all(c.get("status") in ("pass", "warn") for c in checks.values()) else "degraded",
         }
+        # Expose configured peers so clients can distinguish "down" from
+        # "never reported" without reading root-owned config files.
+        configured: dict[str, Any] = {}
+        for cfg_path in ("/etc/warden/config.json", os.path.join(os.environ.get("WARDEN_STATE_DIR", "/var/lib/warden"), "config.json")):
+            try:
+                with open(cfg_path) as f:
+                    configured = json.load(f).get("peers") or {}
+                break
+            except (OSError, json.JSONDecodeError):
+                continue
+        state["_configured_peers"] = sorted(
+            name for name, cfg in configured.items()
+            if isinstance(cfg, dict) and cfg.get("enabled", True)
+        )
         self._send_json(state)
 
     def _handle_checks(self) -> None:
@@ -293,7 +307,7 @@ def find_tailscale_ip() -> str | None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Warden HTTP API daemon")
     parser.add_argument("--port", type=int, default=9090, help="Port to listen on")
-    parser.add_argument("--bind", default=None, help="Address to bind (default: Tailscale IP, fallback: 127.0.0.1)")
+    parser.add_argument("--bind", default=None, help="Address to bind (default: 0.0.0.0)")
     parser.add_argument("--state-dir", default=None, help="Warden state directory")
     return parser
 
@@ -306,16 +320,10 @@ def main() -> None:
     if args.state_dir:
         os.environ["WARDEN_STATE_DIR"] = args.state_dir
 
-    # Determine bind address
-    bind = args.bind
-    if not bind:
-        ts_ip = find_tailscale_ip()
-        if ts_ip:
-            bind = ts_ip
-            print(f"[wardend] Using Tailscale IP: {bind}", file=sys.stderr)
-        else:
-            bind = "127.0.0.1"
-            print("[wardend] No Tailscale IP found, binding to 127.0.0.1", file=sys.stderr)
+    # Bind all interfaces by default.  The old Tailscale-IP-only startup
+    # decision raced tailscaled at boot and permanently bound to 127.0.0.1
+    # when Tailscale was not yet up, making peer reporting unreachable.
+    bind = args.bind or os.environ.get("WARDEN_BIND", "0.0.0.0")
 
     # Start server
     server_addr = (bind, args.port)

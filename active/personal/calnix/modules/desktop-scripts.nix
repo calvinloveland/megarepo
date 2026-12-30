@@ -145,6 +145,20 @@ let
     '';
   };
 
+  calnixWaybarWarden = pkgs.writeShellApplication {
+    name = "calnix-waybar-warden";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.curl
+      pkgs.findutils
+      pkgs.jq
+      pkgs.kitty
+      pkgs.libnotify
+      pkgs.rofi
+    ];
+    text = builtins.readFile ./waybar-warden.sh;
+  };
+
   calnixSwayVolume = pkgs.writeShellApplication {
     name = "calnix-sway-volume";
     runtimeInputs = [ pkgs.wireplumber ];
@@ -229,6 +243,7 @@ in
     calnixSwayChooseWallpaper
     calnixWaybarWeather
     calnixWaybarTemperature
+    calnixWaybarWarden
     calnixSwayVolume
     calnixSwayBrightness
     calnixSwayPanic

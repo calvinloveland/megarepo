@@ -360,6 +360,14 @@ in
     };
     users.users.calvin.extraGroups = [ "warden" ];
 
+    # Peer Warden API + status reports travel over LAN/Tailscale on the peer
+    # API port. wardend binds 0.0.0.0 so it is reachable even when the
+    # Tailscale IP is not assigned yet at boot.
+    networking.firewall = lib.mkIf cfg.peerApi.enable {
+      allowedTCPPorts = [ cfg.peerApi.port ];
+      interfaces.tailscale0.allowedTCPPorts = [ cfg.peerApi.port ];
+    };
+
     # Warden user gets passwordless sudo for system operations
     security.sudo.extraRules = [{
       users = [ "warden" ];
@@ -472,9 +480,12 @@ in
             wantedBy = [ "multi-user.target" ];
             serviceConfig = {
               Type = "simple";
-              ExecStart = ''${pkgs.python3}/bin/python3 ${wardenSource}/wardend.py --port ${toString cfg.peerApi.port}'';
+              ExecStart = ''${pkgs.python3}/bin/python3 ${wardenSource}/wardend.py --port ${toString cfg.peerApi.port} --bind 0.0.0.0'';
               # Ensure sudo + tailscale are in PATH for Tailscale IP detection
-              Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
+              Environment = [
+                "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
+                "WARDEN_BIND=0.0.0.0"
+              ];
               User = "warden";
               Group = "warden";
               Restart = "on-failure";
@@ -524,6 +535,23 @@ in
             };
           }) (lib.filterAttrs (n: r: r.enable) cfg.backups.repositories)
         );
+
+        wardenReportService = lib.optionalAttrs cfg.enable {
+          warden-report = {
+            description = "Report Warden health status to all configured peers";
+            after = [ "network.target" "wardend.service" ];
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = ''${pkgs.python3}/bin/python3 ${wardenSource}/warden_report.py'';
+              User = "warden";
+              Group = "warden";
+              Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
+              ReadWritePaths = [ cfg.stateDir ];
+              MemoryMax = "128M";
+              TimeoutStartSec = "60";
+            };
+          };
+        };
 
         autoRemediateService = lib.optionalAttrs cfg.autoRemediate.enable {
           "warden-auto-remediate" = {
@@ -704,6 +732,7 @@ in
       in
         checkServices // wardenInit // recordGeneration // wardend
         // backupServices // backupCheckServices // autoRemediateService
+        // wardenReportService
         // wardenRebuild
         // dashboardServices // dashboardApp // fuseMountService // autopilotService;
 
@@ -752,6 +781,17 @@ in
             };
           }) (lib.filterAttrs (n: r: r.enable) cfg.backups.repositories)
         );
+        wardenReportTimer = lib.optionalAttrs cfg.enable {
+          warden-report = {
+            description = "Periodic Warden peer status report";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnCalendar = "minutely";
+              Persistent = true;
+              RandomizedDelaySec = "15";
+            };
+          };
+        };
         autoRemediateTimer = lib.optionalAttrs cfg.autoRemediate.enable {
           "warden-auto-remediate" = {
             description = "Auto-remediate failing Warden checks";
@@ -775,7 +815,7 @@ in
           };
         };
       in
-        checkTimers // backupTimers // backupCheckTimers // autoRemediateTimer // autopilotTimer;
+        checkTimers // backupTimers // backupCheckTimers // wardenReportTimer // autoRemediateTimer // autopilotTimer;
 
     # Generate warden config JSON with thresholds + peers + backups
     environment.etc."warden/config.json".source = let
