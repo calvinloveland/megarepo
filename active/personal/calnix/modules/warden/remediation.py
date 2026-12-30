@@ -33,6 +33,7 @@ from warden_state import (
     save_state,
     utc_now,
 )
+from warden_tools import resolve_command
 
 
 # ── Remediation action registry ─────────────────────────────────────
@@ -92,7 +93,7 @@ def remediate_disk_usage(check_data: dict[str, Any]) -> dict[str, Any]:
             # Report top offenders
             try:
                 result = subprocess.run(
-                    ["du", "-sh", f"{mount}/*", "--exclude=/proc", "--exclude=/sys", "--exclude=/dev"],
+                    [resolve_command("du"), "-x", "-h", "--max-depth=1", mount],
                     capture_output=True,
                     text=True,
                     timeout=30,
@@ -148,15 +149,17 @@ def _run_nix_gc() -> str:
     """Run nix store GC and return result summary."""
     try:
         result = subprocess.run(
-            ["nix", "store", "gc", "--print-dead"],
+            [resolve_command("nix"), "store", "gc"],
             capture_output=True,
             text=True,
             timeout=300,
         )
         if result.returncode == 0:
-            dead_lines = [l for l in result.stdout.split("\n") if l.strip() and not l.startswith("removing")]
-            store_paths = [l for l in dead_lines if l.startswith("/nix/store/")]
-            return f"nix GC: {len(store_paths)} paths collectible"
+            deleted_lines = [
+                line for line in (result.stdout + "\n" + result.stderr).split("\n")
+                if line.strip().lower().startswith("deleting") or "'/nix/store/" in line
+            ]
+            return f"nix GC freed {len(deleted_lines)} paths"
         else:
             return f"nix GC failed: {result.stderr.strip()[:200]}"
     except subprocess.TimeoutExpired:
@@ -184,7 +187,7 @@ def remediate_systemd_health(check_data: dict[str, Any]) -> dict[str, Any]:
 
         try:
             result = subprocess.run(
-                ["sudo", "systemctl", "restart", unit_name],
+                [resolve_command("sudo"), resolve_command("systemctl"), "restart", unit_name],
                 capture_output=True,
                 text=True,
                 timeout=30,
@@ -215,7 +218,7 @@ def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
     # Check current status
     try:
         result = subprocess.run(
-            ["tailscale", "status", "--json"],
+            [resolve_command("tailscale"), "status", "--json"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -232,7 +235,7 @@ def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
     # Attempt restart
     try:
         result = subprocess.run(
-            ["sudo", "systemctl", "restart", "tailscaled"],
+            [resolve_command("sudo"), resolve_command("systemctl"), "restart", "tailscaled"],
             capture_output=True,
             text=True,
             timeout=30,
@@ -244,7 +247,7 @@ def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
             time.sleep(3)
             try:
                 status = subprocess.run(
-                    ["tailscale", "status", "--json"],
+                    [resolve_command("tailscale"), "status", "--json"],
                     capture_output=True,
                     text=True,
                     timeout=10,
@@ -292,7 +295,7 @@ def remediate_memory(check_data: dict[str, Any]) -> dict[str, Any]:
         # Check for top memory consumers
         try:
             result = subprocess.run(
-                ["ps", "aux", "--sort=-%mem", "--no-headers"],
+                [resolve_command("ps"), "aux", "--sort=-%mem", "--no-headers"],
                 capture_output=True,
                 text=True,
                 timeout=10,
@@ -403,7 +406,7 @@ def remediate_system_config(check_data: dict[str, Any]) -> dict[str, Any]:
     actions_taken: list[str] = []
     try:
         result = subprocess.run(
-            ["sudo", "systemctl", "start", "warden-rebuild"],
+            [resolve_command("sudo"), resolve_command("systemctl"), "start", "warden-rebuild"],
             capture_output=True, text=True, timeout=600,
         )
         if result.returncode == 0:

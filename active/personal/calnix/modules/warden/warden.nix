@@ -534,6 +534,7 @@ in
               ExecStart = ''${pkgs.python3}/bin/python3 ${wardenSource}/remediation.py run-all'';
               User = "warden";
               Group = "warden";
+              Environment = [ "PATH=/run/wrappers/bin:/run/current-system/sw/bin" ];
               ReadWritePaths = [ cfg.stateDir ];
               MemoryMax = "256M";
               TimeoutStartSec = "300";

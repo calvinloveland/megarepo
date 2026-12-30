@@ -92,8 +92,10 @@ def check_systemd_health(config: dict[str, Any]) -> dict[str, Any]:
                     else:
                         continue
 
-                # Skip the check's own service to avoid circular failure detection
-                if unit_name == "warden-check-systemd_health.service":
+                # Skip the check's own service and other warden check units:
+                # a failing check is represented by check state, not as a
+                # systemd unit failure to be restarted forever.
+                if unit_name.startswith("warden-check-"):
                     continue
 
                 failed_units.append({

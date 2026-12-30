@@ -58,6 +58,10 @@
         enable = true;
         interval = "*:0/5";
       };
+      tailscale = {
+        enable = true;
+        interval = "*:0/5";
+      };
       system-config = {
         enable = true;
         interval = "daily";
@@ -66,6 +70,7 @@
     };
 
     autoRemediate.enable = true;
+    autoRemediate.interval = "*:0/5";
     pi.enable = true;
     # No Pi API credentials provisioned on dash yet; keep the unit disabled so
     # systemd-health stays green until credentials are configured.
