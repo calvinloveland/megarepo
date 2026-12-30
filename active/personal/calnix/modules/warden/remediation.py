@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -210,12 +211,8 @@ def remediate_systemd_health(check_data: dict[str, Any]) -> dict[str, Any]:
 # ── Remediation: tailscale ──────────────────────────────────────────
 
 
-@remediates("tailscale")
-def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
-    """Restart Tailscale if connectivity is lost."""
-    actions_taken: list[str] = []
-
-    # Check current status
+def _tailscale_status() -> tuple[str, str]:
+    """Return (BackendState, first TailscaleIP) from `tailscale status --json`."""
     try:
         result = subprocess.run(
             [resolve_command("tailscale"), "status", "--json"],
@@ -223,16 +220,65 @@ def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
             text=True,
             timeout=10,
         )
+        if result.returncode != 0:
+            return "", ""
+        data = json.loads(result.stdout)
+        state = str(data.get("BackendState") or "")
+        ips = data.get("Self", {}).get("TailscaleIPs") or []
+        return state, str(ips[0]) if ips else ""
+    except Exception:
+        return "", ""
+
+
+def _find_tailscale_auth_key() -> str:
+    """Locate the provisioned Tailscale auth key without logging it."""
+    candidates = [
+        os.environ.get("WARDEN_TAILSCALE_AUTH_KEY", ""),
+        "/var/lib/warden/tailscale-auth-key",
+    ]
+    env_file = os.environ.get("WARDEN_TAILSCALE_AUTH_KEY_FILE")
+    if env_file:
+        candidates.insert(0, env_file)
+    for path in candidates:
+        if not path:
+            continue
+        try:
+            with open(path) as f:
+                key = f.read().strip()
+            if key:
+                return key
+        except OSError:
+            continue
+    # Fallback for hosts where the key still lives in calvin's config dir.
+    fallback = "/home/calvin/.config/calnix-bootstrap/tailscale-auth-key"
+    try:
+        result = subprocess.run(
+            [resolve_command("sudo"), resolve_command("cat"), fallback],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
         if result.returncode == 0:
-            data = json.loads(result.stdout)
-            self_data = data.get("Self", {})
-            ips = self_data.get("TailscaleIPs", [])
-            if ips:
-                return {"status": "skipped", "message": "Tailscale is already connected", "actions": []}
+            key = result.stdout.strip()
+            if key:
+                return key
     except Exception:
         pass
+    return ""
 
-    # Attempt restart
+
+@remediates("tailscale")
+def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
+    """Restart Tailscale or re-authenticate with the stored auth key."""
+    import time
+
+    actions_taken: list[str] = []
+
+    state, ip = _tailscale_status()
+    if state == "Running" and ip:
+        return {"status": "skipped", "message": "Tailscale is already connected", "actions": []}
+
+    # Attempt daemon restart first (covers stopped/crashed tailscaled).
     try:
         result = subprocess.run(
             [resolve_command("sudo"), resolve_command("systemctl"), "restart", "tailscaled"],
@@ -242,36 +288,71 @@ def remediate_tailscale(check_data: dict[str, Any]) -> dict[str, Any]:
         )
         if result.returncode == 0:
             actions_taken.append("Tailscale daemon restarted")
-            # Wait for connection
-            import time
-            time.sleep(3)
-            try:
-                status = subprocess.run(
-                    [resolve_command("tailscale"), "status", "--json"],
-                    capture_output=True,
-                    text=True,
-                    timeout=10,
-                )
-                if status.returncode == 0:
-                    data = json.loads(status.stdout)
-                    self_data = data.get("Self", {})
-                    ips = self_data.get("TailscaleIPs", [])
-                    if ips:
-                        actions_taken.append(f"Reconnected ({ips[0]})")
-                    else:
-                        actions_taken.append("Restarted but no Tailscale IP yet")
-                else:
-                    actions_taken.append("Restarted but status check failed")
-            except Exception:
-                actions_taken.append("Restarted but status check errored")
         else:
             actions_taken.append(f"Restart failed: {result.stderr.strip()[:100]}")
     except Exception as e:
         actions_taken.append(f"Restart error: {e}")
 
-    status = "success" if any("restarted" in a.lower() for a in actions_taken) else "failed"
+    # Wait up to 8s for the daemon to come back and reconnect.
+    for _ in range(8):
+        time.sleep(1)
+        state, ip = _tailscale_status()
+        if state == "Running" and ip:
+            actions_taken.append(f"Reconnected ({ip})")
+            return {
+                "status": "success",
+                "message": "; ".join(actions_taken),
+                "actions": actions_taken,
+            }
+
+    # Daemon is up but node is logged out / needs re-authentication. Use a
+    # stored auth key if one has been provisioned for Warden.
+    if state and state != "NeedsLogin":
+        actions_taken.append(f"Tailscale state: {state}")
+    key = _find_tailscale_auth_key()
+    if not key:
+        actions_taken.append("Tailscale auth key unavailable")
+        return {
+            "status": "partial" if any("restarted" in a.lower() for a in actions_taken) else "failed",
+            "message": "; ".join(actions_taken),
+            "actions": actions_taken,
+        }
+
+    hostname = socket.gethostname().split(".")[0]
+    try:
+        result = subprocess.run(
+            [
+                resolve_command("sudo"),
+                resolve_command("tailscale"),
+                "up",
+                f"--auth-key={key}",
+                f"--hostname={hostname}",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        safe_err = result.stderr.replace(key, "***").strip()[:160]
+        if result.returncode == 0:
+            actions_taken.append("Ran tailscale up with stored auth key")
+        else:
+            actions_taken.append(f"tailscale up failed: {safe_err}")
+    except Exception as e:
+        actions_taken.append(f"tailscale up error: {str(e).replace(key, '***')}")
+
+    for _ in range(15):
+        time.sleep(1)
+        state, ip = _tailscale_status()
+        if state == "Running" and ip:
+            actions_taken.append(f"Reconnected ({ip})")
+            return {
+                "status": "success",
+                "message": "; ".join(actions_taken),
+                "actions": actions_taken,
+            }
+    actions_taken.append("Tailscale did not reconnect")
     return {
-        "status": status,
+        "status": "partial" if any("up with" in a.lower() for a in actions_taken) else "failed",
         "message": "; ".join(actions_taken),
         "actions": actions_taken,
     }
