@@ -13,6 +13,7 @@ import {
   type QuestRun,
   type QuestWorld,
 } from "../../src/renderer/world/side-quests.js";
+import { inspectVehicle } from "../../src/shared/inspect.js";
 
 const RUN: QuestRun = { generation: 0, populationSize: 0, bestScore: 0, released: 0 };
 
@@ -108,6 +109,22 @@ describe("side quests", () => {
     expect(claimableQuests(w, RUN).map((entry) => entry.quest.id)).toEqual([
       "wranglers-muster",
     ]);
+  });
+
+  it("pays Get It Rolling with the rebuilt car, engine in front of the wheels", () => {
+    const quest = findSideQuest("get-it-rolling")!;
+    expect(quest.reward.dna).toBe("35LKEVvu8");
+    const weights = { tiltCost: 3, hullCost: 4 };
+    const broken = inspectVehicle("D3llZ0Po", weights);
+    const rebuilt = inspectVehicle(quest.reward.dna!, weights);
+    expect(rebuilt.plates).toBe(4);
+    expect(rebuilt.wheels).toBe(2);
+    expect(rebuilt.engines).toBe(1);
+    expect(broken.drivenCount).toBe(0);
+    expect(rebuilt.drivenCount).toBe(rebuilt.wheels);
+    const engine = rebuilt.rows.find((row) => row.power === "cylinder")!;
+    const firstWheel = rebuilt.rows.find((row) => row.kind === "wheel")!;
+    expect(engine.index).toBeLessThan(firstWheel.index);
   });
 
   it("offers the orchard's jobs with real rewards", () => {

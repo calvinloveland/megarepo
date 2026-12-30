@@ -2819,7 +2819,18 @@ export const MAPS: Record<string, Tilemap> = {
         y: 8,
         facing: "up",
         sprite: "mechanic",
+        greetings: {
+          "after:win": "The rebuilt car came back on her own wheels — that is the first time anything of mine has done that. I will take the next loss as a measurement, not a verdict.",
+          "after:loss": "She finished the run, which is more than the wreck ever did. Now I know which end still needs work.",
+        },
         dialogue: {
+          // Once the job that proved the problem was the order is paid, the
+          // wreck is rebuilt and this becomes a trainer race on the road.
+          when: {
+            kind: "not",
+            of: { kind: "tally", key: "paid:get-it-rolling", atLeast: 1 },
+          },
+          elseNext: "odile-rebuilt",
           text: "Mind the wreck — that one's mine. Bred it myself, and it will not move an inch. I have checked the wheels twice.",
           options: [
             { label: "Why won't it move?", next: "odile-why" },
@@ -2860,6 +2871,57 @@ export const MAPS: Record<string, Tilemap> = {
         sprite: "mechanic",
         dialogue: {
           text: "Luck has nothing to do with it. It is the order. It is always the order.",
+        },
+      },
+      {
+        id: "odile-rebuilt",
+        name: "Fitter Odile",
+        x: 0,
+        y: 0,
+        facing: "down",
+        sprite: "mechanic",
+        dialogue: {
+          text: "I straightened the frame and put the cylinder in front of the wheels. She runs now — the same four plates and two wheels, in the right order. Race her. If she still cannot hold the line, I want to know which part I got wrong.",
+          options: [
+            { label: "Race the rebuilt car", next: "odile-rebuilt-race" },
+            { label: "What did you change?", next: "odile-rebuilt-why" },
+            { label: "Good luck with her.", next: "odile-rebuilt-bye" },
+          ],
+        },
+      },
+      {
+        id: "odile-rebuilt-race",
+        name: "Fitter Odile",
+        x: 0,
+        y: 0,
+        facing: "down",
+        sprite: "mechanic",
+        dialogue: {
+          text: "Three, two, one... go! Show me she rolls.",
+          onComplete: "trainer",
+          rivalDna: "35LKEVvu8",
+        },
+      },
+      {
+        id: "odile-rebuilt-why",
+        name: "Fitter Odile",
+        x: 0,
+        y: 0,
+        facing: "down",
+        sprite: "mechanic",
+        dialogue: {
+          text: "The cylinder is first in the chain now, then both wheels, then the plates that carry the tail. Nothing else moved. One end of the car finally knows what the other end is doing.",
+        },
+      },
+      {
+        id: "odile-rebuilt-bye",
+        name: "Fitter Odile",
+        x: 0,
+        y: 0,
+        facing: "down",
+        sprite: "mechanic",
+        dialogue: {
+          text: "She will. Come back when you have a number worth checking.",
         },
       },
       {

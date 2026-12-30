@@ -323,6 +323,7 @@ new entry that is not indexed here fails the suite.
 - [The dialogue walk moved into the engine (2026-09-21) ✅](#the-dialogue-walk-moved-into-the-engine-2026-09-21)
 - [The first conditioned menu, and the job behind it (2026-09-21) ✅](#the-first-conditioned-menu-and-the-job-behind-it-2026-09-21)
 - [The wreck reads its own parts (2026-09-22) ✅](#the-wreck-reads-its-own-parts-2026-09-22)
+- [Odile rebuilds the wreck, and it races (2026-09-22) ✅](#odile-rebuilds-the-wreck-and-it-races-2026-09-22)
 - [The last rule with no teacher: what the wild is *for* (2026-09-15) ✅](#the-last-rule-with-no-teacher-what-the-wild-is-for-2026-09-15)
 - [Six wrong assumptions in one test file (2026-09-15) ✅](#six-wrong-assumptions-in-one-test-file-2026-09-15)
 - [The wild table answers the question you came in with (2026-09-15) ✅](#the-wild-table-answers-the-question-you-came-in-with-2026-09-15)
@@ -4188,6 +4189,25 @@ rows read as a table rather than one wrapped sentence.
 - `npx vitest run tests/engine/inspect.test.ts tests/game/world.test.ts` — pass.
 - e2e `@smoke a wreck readout is drawn from its real genome` walks up to both
   wrecks and checks the rows, power figures and summary on screen.
+
+## Odile rebuilds the wreck, and it races (2026-09-22) ✅
+
+Fitter Odile's "Get It Rolling" job used to end at the reward line and leave the
+wreck where it lay. Now paying the job settles the story it was telling:
+
+- **The reward is the car itself, rebuilt.** `35LKEVvu8` keeps her four plates
+  and two wheels and moves the cylinder in front of both wheels; it drives
+  where `D3llZ0Po` could not. The quest pays that genome into the herd.
+- **The wreck becomes a trainer race on Route 1.** Once
+  `paid:get-it-rolling` is set, Odile's opening switches (via the authored
+  `when`/`elseNext` on her node) from "Mind the wreck" to the rebuilt car. She
+  explains what changed and offers *Race the rebuilt car*, a real `trainer`
+  beat running `35LKEVvu8` with her own after-win/after-loss lines.
+
+The contract suite now covers the new rival automatically (car must drive,
+person must remember the last race), and a dialogue test walks the swap plus
+the race command; an e2e talks to Odile after payment and sees the rider race
+card.
 
 ## Outstanding gameplay/UI issues (identified, not yet fixed — design work)
 

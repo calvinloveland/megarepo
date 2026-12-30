@@ -336,6 +336,22 @@ describe("authored options are gated, and the gate means something", () => {
     expect(later.current()?.id).toBe("bramble-kess-known");
   });
 
+  it("rebuilds Odile's wreck into a trainer race once the job is paid", () => {
+    const host = recordingHost();
+    const before = new DialogueSession(scriptForNpc("route_1", "fitter-odile")!, host);
+    expect(before.current()?.text).toContain("Mind the wreck");
+    expect(host.tallies["paid:get-it-rolling"]).toBeUndefined();
+    host.tallies["paid:get-it-rolling"] = 1;
+    const after = new DialogueSession(scriptForNpc("route_1", "fitter-odile")!, host);
+    expect(after.current()?.id).toBe("odile-rebuilt");
+    expect(labels(after)).toContain("Race the rebuilt car");
+    const raceIndex = labels(after).findIndex((label) => /race.*rebuilt/i.test(label));
+    expect(after.choose(raceIndex)).toBe(true);
+    expect(after.current()?.id).toBe("odile-rebuilt-race");
+    after.advance();
+    expect(host.commands.at(-1)).toEqual({ command: "trainer", arg: "35LKEVvu8" });
+  });
+
   it("never gates an option on a flag nobody sets", () => {
     // A `when` on a flag nothing writes is an option that can never appear —
     // written, placed, and unreachable. This is the same trap the quest

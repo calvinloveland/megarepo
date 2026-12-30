@@ -3185,6 +3185,41 @@ async function expectModeState(
     await expect(strickenText).toContainText("#1 WHEEL · wheel r19 · gearset · 0 pwr");
   });
 
+  test("@smoke Odile rebuilds her wreck into a race once Get It Rolling is paid", async ({
+    page,
+  }) => {
+    await seedAndEnterWorld(page);
+    await page.evaluate(async () => {
+      const world = await window.vroomon.loadWorldState();
+      await window.vroomon.saveWorldState({
+        ...world,
+        flags: { ...(world?.flags ?? {}), "quest-rolling-accepted": true },
+        tally: {
+          ...(world?.tally ?? {}),
+          "paid:get-it-rolling": 1,
+          "spoken:get-it-rolling": 1,
+        },
+      });
+    });
+
+    // Odile is at (9,8); stand below her and face up.
+    await enterMapAt(page, "route_1", 9, 9, "up", 0.5);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText("Fitter Odile");
+    const text = page.locator("[data-overworld-dialogue-text]");
+    await expect(text).toContainText("straightened the frame");
+    await expect(text).toContainText("cylinder in front of the wheels");
+    await clickDialogueOption(page, /race the rebuilt car/i);
+    await page.waitForTimeout(400);
+    await page.locator("[data-overworld-dialogue-text]").click();
+    await page.waitForTimeout(1400);
+    await expect(page.locator("[data-race-title]")).toContainText("RIDER RACE");
+    await expect(page.locator("[data-race-body]")).toContainText("Fitter Odile");
+    await page.locator("[data-race-close]").click();
+    await page.waitForTimeout(300);
+  });
+
   test("@smoke the inspector shows every part and runs a track", async ({ page }) => {
     await seedAndEnterWorld(page);
     await openPocketRanch(page, "herd");

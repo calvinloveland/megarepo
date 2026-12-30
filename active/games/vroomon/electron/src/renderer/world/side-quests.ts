@@ -165,7 +165,8 @@ export const SIDE_QUESTS: SideQuest[] = [
     reward: {
       wallet: 140,
       feed: 2,
-      thanks: "Six hundred. So it was the order after all. Take this — I will not need the parts now.",
+      dna: "35LKEVvu8",
+      thanks: "Six hundred. So it was the order after all. I straightened the frame and put the cylinder first — she runs now. Take her; I'll build another.",
     },
     offer:
       "Show me one that runs six hundred on the flat. If a herd can do that, I will believe the wheels were never the problem.",
