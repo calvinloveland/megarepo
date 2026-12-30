@@ -1,0 +1,14 @@
+[Unit]
+Description=Watch for ASUS PN50 (dash) cold boot and finish NixOS setup
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO_ROOT@
+ExecStart=@PYTHON@ @REPO_ROOT@/scripts/dash_recovery_watch.py --timeout 7200
+StandardOutput=append:%h/.local/state/calnix-bootstrap/dash-recovery.log
+StandardError=append:%h/.local/state/calnix-bootstrap/dash-recovery.log
+Restart=no
+
+[Install]
+WantedBy=default.target
