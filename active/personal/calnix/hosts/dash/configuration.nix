@@ -9,9 +9,11 @@
     ./hardware-configuration.nix
     ../../modules/base.nix
     ../../modules/dash-status.nix
+    ../../modules/aic8800.nix
   ];
 
   calnix.dashStatus.enable = true;
+  calnix.aic8800.enable = true;
 
   documentation.enable = false;
   documentation.man.enable = lib.mkForce false;
