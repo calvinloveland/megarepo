@@ -13,7 +13,16 @@
     ../../modules/gaming.nix
     ../../homely-man.nix
     ../../python-dev.nix
+    ../../modules/bootstrap-pxe.nix
   ];
+
+  # PXE proxyDHCP/TFTP + controller HTTP server for automatic network bootstraps.
+  calnix.bootstrapPxe = {
+    enable = true;
+    interface = "wlp0s20f3";
+    serverAddress = "192.168.1.191";
+  };
+  networking.firewall.allowedTCPPorts = [ 8787 ];
 
   # Disable documentation to avoid Python 3.12 doc build issues
   documentation.enable = false;

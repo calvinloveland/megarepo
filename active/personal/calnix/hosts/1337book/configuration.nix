@@ -16,9 +16,9 @@
     ../../modules/bootstrap-pxe.nix
   ];
 
-  # PXE proxyDHCP/TFTP server so blank machines on the LAN can netboot the
-  # Calnix bootstrap image from this controller host.
-  calnix.bootstrapPxe.enable = true;
+  # PXE proxyDHCP/TFTP server moved to thinker; 1337book only runs the
+  # controller API/dashboard if needed.
+  calnix.bootstrapPxe.enable = false;
 
   # Disable documentation to work around Python 3.12 doc build issue
   documentation.enable = false;
