@@ -123,9 +123,8 @@
 
     # Pi integration — loads pi-warden extension automatically
     pi.enable = true;
-    # Pi autopilot credentials are not provisioned on haswell yet; keep disabled
-    # so the periodic unit does not mark the host degraded.
-    pi.autopilot.enable = false;
+    pi.autopilot.enable = true;
+    pi.autopilot.model = "opencode-go/deepseek-v4.1-flash";
 
     # Peer API — enables other wardens to query this host
     peerApi.enable = true;

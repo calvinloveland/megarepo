@@ -70,9 +70,10 @@ let
     "d ${cfg.stateDir}/checks 0775 warden warden - -"
     "d ${cfg.stateDir}/peers 0775 warden warden - -"
     "d ${cfg.stateDir}/homecluster 0775 warden warden - -"
-    "Z ${cfg.stateDir} 0775 warden warden - -"
-    "Z ${cfg.stateDir}/checks 0775 warden warden - -"
-    "Z ${cfg.stateDir}/peers 0775 warden warden - -"
+  ]
+  ++ lib.optionals cfg.pi.enable [
+    "d ${cfg.stateDir}/.pi 2770 warden warden - -"
+    "d ${cfg.stateDir}/.pi/agent 2770 warden warden - -"
   ]
   # HomeCluster object store directory
   ++ lib.optionals cfg.homecluster.enable [
@@ -333,7 +334,7 @@ in
 
         model = lib.mkOption {
           type = lib.types.str;
-          default = "opencode-go/deepseek-v4-flash";
+          default = "opencode-go/deepseek-v4.1-flash";
           description = "Model to use for the autopilot Warden agent";
         };
 
@@ -553,6 +554,29 @@ in
           };
         };
 
+        wardenPiPerms = lib.optionalAttrs cfg.pi.enable {
+          warden-pi-perms = {
+            description = "Secure Warden Pi config directory permissions";
+            after = [ "systemd-tmpfiles-resetup.service" ];
+            wantedBy = [ "multi-user.target" ];
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = pkgs.writeShellScript "warden-pi-perms" ''
+                set -e
+                ${pkgs.coreutils}/bin/install -d -o warden -g warden -m 2770 ${cfg.stateDir}/.pi ${cfg.stateDir}/.pi/agent
+                for f in auth.json settings.json; do
+                  if [ -e "${cfg.stateDir}/.pi/agent/$f" ]; then
+                    ${pkgs.coreutils}/bin/chown warden:warden "${cfg.stateDir}/.pi/agent/$f"
+                    ${pkgs.coreutils}/bin/chmod 660 "${cfg.stateDir}/.pi/agent/$f"
+                  fi
+                done
+              '';
+              User = "root";
+              Group = "root";
+            };
+          };
+        };
+
         autoRemediateService = lib.optionalAttrs cfg.autoRemediate.enable {
           "warden-auto-remediate" = {
             description = "Auto-remediate failing Warden checks";
@@ -692,20 +716,20 @@ in
           warden-pi-autopilot = {
             description = "Warden Pi autopilot agent";
             after = [ "network.target" "warden-init.service" ];
-            wantedBy = [ "multi-user.target" ];
             serviceConfig = let
               wardenSystemPrompt = pkgs.writeText "warden-autopilot-prompt.md" ''
                 You are the Warden — an autonomous per-host agent for the host **${config.networking.hostName}**.
+                You are running via Pi on model **opencode-go/deepseek-v4.1-flash**. Use this AI reasoning to debug and resolve complex issues that regular health checks, deterministic code, or automatic remediation cannot solve.
 
-                Your responsibilities:
-                1. **Monitor**: Run health checks periodically via the warden_run_checks tool.
-                2. **Remediate**: When checks fail, diagnose and fix using your tools.
-                3. **Report**: Keep the event log updated via warden_tail.
-                4. **Backup**: Ensure backups are running via warden_backup.
-                5. **Coordinate**: Check peer status via warden_peers and warden_peer_status.
+                In each scheduled run:
+                1. Call warden_run_checks once (or warden_status if checks are already fresh).
+                2. If all checks are pass/warn and peers are healthy, do nothing else — immediately call the complete tool with a one-line status. Do NOT explore the filesystem, ports, backups, or unrelated files.
+                3. If any check is failing, investigate that check using warden_status, warden_peer_status, or bash/system tools. Use warden_remediate where appropriate, or apply a minimal safe fix with bash/sudo. Re-run the failing check to verify.
+                4. Never run destructive actions (backup runs, garbage collection, pruning, reboots) unless a failing check specifically requires it and it is safe.
+                5. For peer-health warnings that need no local fix, just report them and call complete. Do not spend time probing unrelated ports or hosts.
+                6. If an issue cannot be solved safely, record your diagnosis in your final message and call complete.
 
-                Keep working until all checks pass and the system is healthy.
-                Call the complete tool only when all issues are resolved or you need human input.
+                Always call the complete tool at the end of the run.
               '';
               autopilotCmd = pkgs.writeShellScript "warden-pi-autopilot" ''
                 set -euo pipefail
@@ -724,8 +748,15 @@ in
             in {
               Type = "oneshot";
               ExecStart = autopilotCmd;
-              User = "calvin";
+              User = "warden";
               Group = "warden";
+              WorkingDirectory = cfg.stateDir;
+              Environment = [
+                "HOME=${cfg.stateDir}"
+                "PI_CODING_AGENT_DIR=${cfg.stateDir}/.pi/agent"
+                "PATH=/run/current-system/sw/bin:/run/wrappers/bin"
+              ];
+              ReadWritePaths = [ cfg.stateDir ];
               TimeoutStartSec = "600";
               MemoryMax = "1G";
               StandardOutput = "journal+console";
@@ -736,7 +767,7 @@ in
       in
         checkServices // wardenInit // recordGeneration // wardend
         // backupServices // backupCheckServices // autoRemediateService
-        // wardenReportService
+        // wardenReportService // wardenPiPerms
         // wardenRebuild
         // dashboardServices // dashboardApp // fuseMountService // autopilotService;
 
@@ -875,7 +906,7 @@ in
       ++ [ (pkgs.writeShellScriptBin "warden-banner" ''
         exec ${pkgs.bash}/bin/bash ${./warden-banner.sh}
       '') ]
-      ++ lib.optionals (cfg.pi.enable && cfg.pi.autopilot.enable) [ pkgs.pi-agent-harness ]
+      ++ lib.optionals cfg.pi.enable [ pkgs.pi-agent-harness ]
       ++ lib.optionals cfg.dashboard.enable [ pkgs.python3Packages.flask ]
       ++ lib.optionals cfg.homecluster.enable [ pkgs.fuse3 ]
       ++ lib.optionals (cfg.homecluster.enable && cfg.homecluster.fuseMount.enable) [ pkgs.python3Packages.fusepy ];

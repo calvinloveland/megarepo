@@ -72,9 +72,8 @@
     autoRemediate.enable = true;
     autoRemediate.interval = "*:0/5";
     pi.enable = true;
-    # No Pi API credentials provisioned on dash yet; keep the unit disabled so
-    # systemd-health stays green until credentials are configured.
-    pi.autopilot.enable = false;
+    pi.autopilot.enable = true;
+    pi.autopilot.model = "opencode-go/deepseek-v4.1-flash";
     peerApi.enable = true;
 
     peers = {

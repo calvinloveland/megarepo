@@ -22,6 +22,7 @@ import socket
 import subprocess
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -98,6 +99,8 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
             return self._handle_access()
         elif path == "/warden/events":
             return self._handle_events()
+        elif path == "/warden/messages":
+            return self._handle_messages()
         elif path == "/warden/health":
             return self._send_json({"status": "ok", "uptime_seconds": self._uptime()})
         else:
@@ -109,6 +112,8 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
         if path.startswith("/warden/remediate/"):
             check_name = path[len("/warden/remediate/"):]
             return self._handle_remediate(check_name)
+        elif path == "/warden/message":
+            return self._handle_message()
         elif path == "/warden/alert":
             return self._handle_alert()
         elif path.startswith("/warden/backup/"):
@@ -220,6 +225,38 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
             n = 50
         events = read_events(tail=min(n, 500))
         self._send_json({"events": events, "count": len(events)})
+
+    def _handle_message(self) -> None:
+        body = self._read_body()
+        sender = self.headers.get("X-Warden-Host", body.get("from", "unknown"))
+        kind = str(body.get("kind", "message"))
+        text = str(body.get("text", ""))
+        if not text.strip():
+            self._send_json({"error": "message text required"}, 400)
+            return
+        message = {
+            "type": "message",
+            "from": sender,
+            "kind": kind,
+            "text": text,
+            "timestamp": utc_now(),
+        }
+        append_event(message)
+        self._send_json({"status": "accepted", "message": message})
+
+    def _handle_messages(self) -> None:
+        parsed = urllib.parse.urlparse(self.path)
+        params = urllib.parse.parse_qs(parsed.query)
+        try:
+            limit = max(1, min(int(params.get("limit", ["20"])[0]), 200))
+        except (TypeError, ValueError):
+            limit = 20
+        kind = params.get("kind", [None])[0]
+        events = read_events(tail=500, event_type="message")
+        if kind:
+            events = [e for e in events if e.get("kind") == kind]
+        events = events[-limit:]
+        self._send_json({"messages": events, "count": len(events)})
 
     def _handle_remediate(self, check_name: str) -> None:
         body = self._read_body()

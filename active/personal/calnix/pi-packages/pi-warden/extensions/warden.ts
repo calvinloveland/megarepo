@@ -27,11 +27,16 @@ import { Type, type Static } from "typebox";
 
 // ── Helpers ────────────────────────────────────────────────────────
 
+function log(...args: unknown[]): void {
+	if (process.env.WARDEN_PI_DEBUG === "1") console.error("[warden]", ...args);
+}
+
 async function runWardenctl(
 	args: string[],
 	pi: ExtensionAPI,
 	ctx: { signal?: AbortSignal },
 ): Promise<{ stdout: string; stderr: string; code: number }> {
+	log("runWardenctl:", args.join(" "));
 	try {
 		const result = await pi.exec("wardenctl", args, {
 			signal: ctx.signal,
@@ -117,6 +122,23 @@ const WardenBackupParams = Type.Object({
 });
 
 type WardenBackupParams = Static<typeof WardenBackupParams>;
+
+// ── Tool: warden_peer_query ────────────────────────────────────────
+
+const WardenPeerQueryParams = Type.Object({
+	peer: Type.String({ description: "Peer hostname to query" }),
+	host: Type.Optional(Type.String({ description: "Peer hostname or IP (defaults to peer name)" })),
+});
+
+type WardenPeerQueryParams = Static<typeof WardenPeerQueryParams>;
+
+// ── Tool: warden_remediate ─────────────────────────────────────────
+
+const WardenRemediateParams = Type.Object({
+	check: Type.String({ description: "Check name to remediate (omit for all failing checks)" }),
+});
+
+type WardenRemediateParams = Static<typeof WardenRemediateParams>;
 
 // ── Extension entrypoint ───────────────────────────────────────────
 
@@ -445,13 +467,80 @@ export default function (pi: ExtensionAPI) {
 		},
 	});
 
+	// ── Tool: warden_peer_query (live HTTP) ────────────────────
+	pi.registerTool({
+		name: "warden_peer_query",
+		label: "Warden Peer Query",
+		description: "Query a specific peer Warden's health directly via HTTP (live, not cached). Requires peer to be on the tailnet.",
+		promptSnippet: "Live-query a peer Warden's health status",
+		promptGuidelines: [
+			"Use warden_peer_query for real-time peer status, especially when investigating a peer that may have dropped out.",
+			"Use warden_peer_status for cached peer status (from last alert exchange).",
+		],
+		parameters: WardenPeerQueryParams,
+
+		async execute(_toolCallId: string, params: WardenPeerQueryParams, _signal: AbortSignal, _onUpdate: unknown, ctx: any) {
+			const args = ["peer", "query", params.peer];
+			if (params.host) {
+				args.push("--host", params.host);
+			}
+			const { stdout, stderr, code } = await runWardenctl(args, pi, ctx);
+			if (code !== 0) {
+				return {
+					content: [{ type: "text" as const, text: `Failed to query peer '${params.peer}': ${stderr || stdout}` }],
+					details: { error: stderr, peer: params.peer },
+				};
+			}
+
+			return {
+				content: [{ type: "text" as const, text: stdout || `No response from peer: ${params.peer}` }],
+				details: { peer: params.peer, output: stdout },
+			};
+		},
+	});
+
+	// ── Tool: warden_remediate ─────────────────────────────────
+	pi.registerTool({
+		name: "warden_remediate",
+		label: "Warden Remediate",
+		description: "Trigger remediation for a failing health check. Optionally specify a check name, or omit to remediate all failing checks.",
+		promptSnippet: "Trigger Warden remediation for a failing check",
+		promptGuidelines: [
+			"Use warden_remediate to fix a specific failing check (e.g., disk-usage, systemd-health).",
+			"Use warden_remediate with no check name to run all pending remediations.",
+			"Always run warden_check or warden_run_checks after remediation to verify the fix.",
+		],
+		parameters: WardenRemediateParams,
+
+		async execute(_toolCallId: string, params: WardenRemediateParams, _signal: AbortSignal, _onUpdate: unknown, ctx: any) {
+			const args = ["remediate"];
+			if (params.check) {
+				args.push(params.check);
+			}
+			const { stdout, stderr, code } = await runWardenctl(args, pi, ctx);
+			if (code !== 0) {
+				return {
+					content: [{ type: "text" as const, text: `Remediation failed: ${stderr || stdout}` }],
+					details: { error: stderr },
+				};
+			}
+
+			return {
+				content: [{ type: "text" as const, text: stdout || "Remediation completed." }],
+				details: { output: stdout },
+			};
+		},
+	});
+
 	// ── Register commands ──────────────────────────────────────
 	pi.registerCommand("warden", {
 		description: "Interact with the Warden per-host monitoring agent. Usage: /warden [status|check|checks|peers|tail]",
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			log("/warden command: full=", args);
 			const parts = args.trim().split(/\s+/);
 			const subcommand = parts[0] || "status";
 			const subargs = parts.slice(1);
+			log("/warden command: subcommand=", subcommand, "subargs=", subargs);
 
 			switch (subcommand) {
 				case "status": {

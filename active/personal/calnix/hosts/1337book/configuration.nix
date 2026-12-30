@@ -115,6 +115,7 @@
     };
     pi.enable = true;
     pi.autopilot.enable = true;
+    pi.autopilot.model = "opencode-go/deepseek-v4.1-flash";
     peerApi.enable = true;
 
     peers = {
