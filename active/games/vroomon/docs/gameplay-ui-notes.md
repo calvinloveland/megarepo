@@ -4210,6 +4210,11 @@ person must remember the last race), and a dialogue test walks the swap plus
 the race command; an e2e talks to Odile after payment and sees the rider race
 card.
 
+That e2e also caught a stale-counter bug: a paid job whose derived score (the
+barn's current best) later dipped below its ask came back as a pending nag and
+hid the giver's follow-up. `questProgress` now treats a paid job as done, so
+payment is permanent even when the score that earned it moves.
+
 ## The Mesa and the Depot get neighbours (2026-09-22) ✅
 
 The Highland Mesa and the Long Light Depot each used to be one working, one

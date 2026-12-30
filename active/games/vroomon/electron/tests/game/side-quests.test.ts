@@ -261,6 +261,26 @@ describe("side quests", () => {
     });
     expect(claimableQuests(w, RUN)).toHaveLength(0);
   });
+
+  it("keeps a paid job done even when its derived score later dips", () => {
+    const cutting = findSideQuest("orchard-cutting")!;
+    const w = world({
+      flags: { "quest-cutting-accepted": true },
+      tally: { "paid:orchard-cutting": 1, "spoken:orchard-cutting": 1 },
+    });
+    // The best score in the barn is now 500, below the 900 the job asked for.
+    const progress = questProgress(cutting, w, { ...RUN, bestScore: 500 });
+    expect(progress.accepted).toBe(true);
+    expect(progress.done).toBe(true);
+    expect(claimableQuests(w, { ...RUN, bestScore: 500 })).toHaveLength(0);
+    const beats = questBeats(
+      w,
+      { ...RUN, bestScore: 500 },
+      "keeper-maren",
+      "Orchard Keeper Maren",
+    );
+    expect(beats.pending).toBeNull();
+  });
 });
 
 describe("a giver says their own lines", () => {

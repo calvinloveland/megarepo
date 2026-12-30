@@ -662,7 +662,11 @@ export function questProgress(
   const accepted = Boolean(world.flags[quest.acceptFlag]) && isUnlocked(quest, world);
   const have = objectiveProgress(quest.objective, world, run);
   const need = objectiveNeed(quest.objective);
-  const done = accepted && have >= need;
+  // A paid job stays done even if a derived score later slips (a later
+  // generation dips below the champion that cleared it): the row should not
+  // resurrect as a nag or hide the giver's follow-up behind a stale counter.
+  const paid = tallyOf(world, `paid:${quest.id}`) > 0;
+  const done = accepted && (paid || have >= need);
   // Champion jobs carry their ground in the label ("on the Mesa"), so a
   // score without it reads as an anonymous number.
   const progressText =
