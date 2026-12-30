@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { decodeDnaV2 } from "../../src/shared/dna-v2.js";
-import { inspectVehicle, inspectionSummary, topSpeedFor, trackResult } from "../../src/shared/inspect.js";
+import {
+  inspectVehicle,
+  inspectionReadout,
+  inspectionSummary,
+  topSpeedFor,
+  trackResult,
+} from "../../src/shared/inspect.js";
 
 const WEIGHTS = { tiltCost: 3, hullCost: 4 };
 const TUNING = { terminalSpeedPerPower: 0.9, referenceMass: 1, maxSpeed: 1600 };
@@ -79,5 +85,22 @@ describe("vehicle inspection", () => {
   it("summarises a body in one line", () => {
     expect(inspectionSummary(inspectVehicle("fq4j7dJgZAic", WEIGHTS))).toContain("Drive reaches");
     expect(inspectionSummary(inspectVehicle("000000000000", WEIGHTS))).not.toBe("");
+  });
+
+  it("reads a wreck's parts from its real genome", () => {
+    const inspection = inspectVehicle("D3llZ0Po", WEIGHTS);
+    const readout = inspectionReadout("D3llZ0Po", WEIGHTS);
+    const lines = readout.split("\n");
+    expect(lines[0]).toContain("VROOMON D3llZ0Po");
+    expect(lines[0]).toContain("The power path reaches no wheel.");
+    expect(lines[1]).toBe("FRAME RWWRRR · POWER GGGGGC");
+    expect(lines.slice(2)).toHaveLength(inspection.rows.length);
+    for (const row of inspection.rows) {
+      const line = lines[row.index + 2]!;
+      expect(line).toContain(`#${row.index} ${row.kind.toUpperCase()}`);
+      expect(line).toContain(row.structure);
+      expect(line).toContain(row.power);
+      expect(line).toContain(row.drivePower === null ? "—" : `${row.drivePower} pwr`);
+    }
   });
 });

@@ -3152,6 +3152,39 @@ async function expectModeState(
   );
 }
 
+  test("@smoke a wreck readout is drawn from its real genome", async ({ page }) => {
+    await seedAndEnterWorld(page);
+
+    // Route 1's tipped wreck: both wheels receive drive, but the folded frame
+    // leaves only 27% of it on the ground.
+    await enterMapAt(page, "route_1", 11, 5, "right", 0.5);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(600);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "A Tipped Vroomon",
+    );
+    const tippedText = page.locator("[data-overworld-dialogue-text]");
+    await expect(tippedText).toContainText("VROOMON ODqClY0P8HWt");
+    await expect(tippedText).toContainText("FRAME RWRWRR · POWER CDGGDD");
+    await expect(tippedText).toContainText("#1 WHEEL");
+    await expect(tippedText).toContainText("101 pwr");
+    await expect(tippedText).toContainText("frame puts 27% of it on the ground");
+
+    // The stricken wreck beside Odile: four plates and two wheels, engine past
+    // both of them, so the power path reaches no wheel.
+    await enterMapAt(page, "route_1", 7, 8, "right", 0.5);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(600);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "A Stricken Vroomon",
+    );
+    const strickenText = page.locator("[data-overworld-dialogue-text]");
+    await expect(strickenText).toContainText("VROOMON D3llZ0Po");
+    await expect(strickenText).toContainText("FRAME RWWRRR · POWER GGGGGC");
+    await expect(strickenText).toContainText("The power path reaches no wheel.");
+    await expect(strickenText).toContainText("#1 WHEEL · wheel r19 · gearset · 0 pwr");
+  });
+
   test("@smoke the inspector shows every part and runs a track", async ({ page }) => {
     await seedAndEnterWorld(page);
     await openPocketRanch(page, "herd");

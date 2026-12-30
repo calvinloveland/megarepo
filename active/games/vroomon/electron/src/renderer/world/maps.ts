@@ -2804,6 +2804,7 @@ export const MAPS: Record<string, Tilemap> = {
         y: 5,
         facing: "up",
         sprite: "wreck",
+        wreckDna: "ODqClY0P8HWt",
         dialogue: {
           text: "Both wheels are still bolted on and both of them turn. The frame above them is folded like a hinge, so most of the push goes into rolling the thing onto its roof. It is not broken. It is badly arranged.",
         },
@@ -2868,6 +2869,7 @@ export const MAPS: Record<string, Tilemap> = {
         y: 8,
         facing: "up",
         sprite: "wreck",
+        wreckDna: "D3llZ0Po",
         dialogue: {
           text: "Four plates on one chassis, two wheels pinned at their centres, one cylinder, five gearsets. Everything a vroomon needs, in the wrong order: the engine sits past both wheels, so nothing it makes ever arrives.",
         },

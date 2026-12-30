@@ -5,6 +5,7 @@ import { npcPositionAt } from "../../src/renderer/world/routines.js";
 import { VENUE_TERRAIN } from "../../src/renderer/circuit.js";
 import { WILD_TERRAIN_BY_MAP, wildTerrainFor } from "../../src/core/wild.js";
 import { DECOR_ITEMS } from "../../src/renderer/world/decor.js";
+import { inspectVehicle } from "../../src/shared/inspect.js";
 
 const MAP_LIST = Object.values(MAPS);
 import {
@@ -271,6 +272,30 @@ describe("world reachability", () => {
     }
   });
 });
+
+  it("stores real genomes on Route 1's wrecks, and they explain the failure", () => {
+    const route = getMap("route_1")!;
+    const weights = { tiltCost: 3, hullCost: 4 };
+
+    const tipped = route.npcs.find((npc) => npc.id === "tipped-vroomon")!;
+    expect(tipped.wreckDna, "the tipped wreck has no genome to read").toBeTruthy();
+    const tippedInspection = inspectVehicle(tipped.wreckDna!, weights);
+    expect(tippedInspection.plates).toBe(4);
+    expect(tippedInspection.wheels).toBe(2);
+    expect(tippedInspection.drivenCount).toBe(2);
+    // "Most of the push goes into rolling the thing onto its roof."
+    expect(Math.round(tippedInspection.plant.tiltCost * 100)).toBe(89);
+    expect(Math.round(tippedInspection.plant.driveScale * 100)).toBe(27);
+
+    const stricken = route.npcs.find((npc) => npc.id === "stricken-vroomon")!;
+    expect(stricken.wreckDna, "the stricken wreck has no genome to read").toBeTruthy();
+    const strickenInspection = inspectVehicle(stricken.wreckDna!, weights);
+    expect(strickenInspection.engines).toBe(1);
+    expect(strickenInspection.gears).toBe(5);
+    expect(strickenInspection.wheels).toBe(2);
+    // "The power arrives at nothing."
+    expect(strickenInspection.drivenCount).toBe(0);
+  });
 
   it("ships Marrow Orchard with its people, gates, and wild clover", () => {
     const orchard = getMap("marrow_orchard");

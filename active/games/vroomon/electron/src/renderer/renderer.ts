@@ -4,6 +4,7 @@ import { SIM_TUNING } from "../simulation/matter-simulation.js";
 import { describeVehicle } from "../shared/blueprint.js";
 import {
   inspectVehicle,
+  inspectionReadout,
   inspectionSummary,
   topSpeedFor,
   trackResult,
@@ -6076,6 +6077,14 @@ function talkAhead(): void {
   }
   const npc = getMap(next.currentMapId)?.npcs.find((candidate) => candidate.id === next.activeNpc);
   if (!npc) {
+    return;
+  }
+  if (npc.wreckDna) {
+    // A wreck is read, not spoken to: its own genome supplies the part list,
+    // through the same inspection the Carrier's Inspector uses.
+    overworldController.speakLine(
+      `${opening.text}\n\n${inspectionReadout(npc.wreckDna, inspectorTuning())}`,
+    );
     return;
   }
   const beats = questBeats(

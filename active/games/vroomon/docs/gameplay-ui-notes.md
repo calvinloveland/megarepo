@@ -322,6 +322,7 @@ new entry that is not indexed here fails the suite.
 - [Three mazes, one builder, and the tile that was not a wall (2026-09-21) ✅](#three-mazes-one-builder-and-the-tile-that-was-not-a-wall-2026-09-21)
 - [The dialogue walk moved into the engine (2026-09-21) ✅](#the-dialogue-walk-moved-into-the-engine-2026-09-21)
 - [The first conditioned menu, and the job behind it (2026-09-21) ✅](#the-first-conditioned-menu-and-the-job-behind-it-2026-09-21)
+- [The wreck reads its own parts (2026-09-22) ✅](#the-wreck-reads-its-own-parts-2026-09-22)
 - [The last rule with no teacher: what the wild is *for* (2026-09-15) ✅](#the-last-rule-with-no-teacher-what-the-wild-is-for-2026-09-15)
 - [Six wrong assumptions in one test file (2026-09-15) ✅](#six-wrong-assumptions-in-one-test-file-2026-09-15)
 - [The wild table answers the question you came in with (2026-09-15) ✅](#the-wild-table-answers-the-question-you-came-in-with-2026-09-15)
@@ -4162,6 +4163,31 @@ the swap is walked through the real map content (before, the offer is there and
 the question is not; after, the reverse), and **no option may be gated on a flag
 nothing sets** — a gate like that is an option no player can ever see, which is
 the same failure the quest contracts already catch for accept flags.
+
+## The wreck reads its own parts (2026-09-22) ✅
+
+Route 1's wrecks used to describe their failure only in prose. Standing beside
+one now opens a compact readout built from its real genome through the same
+`inspectVehicle` rows the Carrier's Inspector uses: summary, frame/power
+string, then one line per plate or wheel with its delivered drive.
+
+- **A Tipped Vroomon** is `ODqClY0P8HWt`: four plates, two wheels, both driven,
+  **89% tilt** and **27% of its push on the ground** — the folded frame the
+  prose describes, now visible row by row.
+- **A Stricken Vroomon** is `D3llZ0Po`: the same four-plate/two-wheel car whose
+  cylinder sits past both wheels, so every wheel row reads `0 pwr` and the
+  summary says *"The power path reaches no wheel."*
+
+`inspectionReadout()` is pure and tested against `inspectVehicle`, and a world
+invariant pins each wreck's stored DNA to the failure its writing claims. The
+dialogue box sets `white-space: pre-line` inside the window style, so the part
+rows read as a table rather than one wrapped sentence.
+
+### Verified
+
+- `npx vitest run tests/engine/inspect.test.ts tests/game/world.test.ts` — pass.
+- e2e `@smoke a wreck readout is drawn from its real genome` walks up to both
+  wrecks and checks the rows, power figures and summary on screen.
 
 ## Outstanding gameplay/UI issues (identified, not yet fixed — design work)
 

@@ -35,6 +35,11 @@ export interface NpcDefinition {
   facing: Direction;
   sprite: string;
   dialogue: DialogueNode | null;
+  /**
+   * A wreck's real genome: interacting with it opens a part-by-part readout
+   * built from this DNA, the same way the Inspector reads a car.
+   */
+  wreckDna?: string;
   encounterId?: string;
   /**
    * Where this person stands at each part of the day. Missing slots fall back

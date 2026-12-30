@@ -107,9 +107,9 @@ Each one names the place, the thing and the consequence.
 - **Keep content invariants reading the shipped content**, not fixtures. The
   suite reads `maps.ts`, `decor.ts` and `side-quests.ts` directly, so adding
   content is what gets checked.
-- **One tested helper beats several copies.** `shapeReadout`, `wildSendNote` and
-  `questBeats` each render in more than one place; the phrasing cannot drift
-  because there is only one phrasing.
+- **One tested helper beats several copies.** `shapeReadout`, `wildSendNote`,
+  `questBeats` and `inspectionReadout` each render in more than one place; the
+  phrasing cannot drift because there is only one phrasing.
 - **A measured number is content too.** Several checks here pin *distributions*
   rather than specific scores — 53.6% of random cars fail tier II, the ice pack
   out-earns the yard after twenty meetings, the wild never collapses to one

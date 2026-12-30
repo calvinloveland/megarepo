@@ -215,6 +215,28 @@ export function trackResult(
   return { terrain, distance, topSpeed, air, outcome };
 }
 
+/**
+ * A compact, text-shaped readout of one car's parts: the same summary and
+ * per-slot rows the Inspector renders, drawn from the real genome. Used when a
+ * wreck is read in the world, so the failure is visible instead of only told.
+ */
+export function inspectionReadout(
+  dna: string,
+  weights: { tiltCost: number; hullCost: number },
+): string {
+  const inspection = inspectVehicle(dna, weights);
+  const rows = inspection.rows.map(
+    (row) =>
+      `#${row.index} ${row.kind.toUpperCase()} · ${row.structure} · ${row.power} · ` +
+      `${row.drivePower === null ? "—" : `${row.drivePower} pwr`}`,
+  );
+  return [
+    `VROOMON ${inspection.dna} · ${inspectionSummary(inspection)}`,
+    `FRAME ${inspection.modules} · POWER ${inspection.powertrain}`,
+    ...rows,
+  ].join("\n");
+}
+
 /** Roll a vroomon's parts into one sentence for the inspector header. */
 export function inspectionSummary(inspection: VehicleInspection): string {
   const { plant } = inspection;
