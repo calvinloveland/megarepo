@@ -3220,6 +3220,67 @@ async function expectModeState(
     await page.waitForTimeout(300);
   });
 
+  test("@smoke the Mesa and the Depot have neighbours, jobs and local races", async ({
+    page,
+  }) => {
+    await seedAndEnterWorld(page);
+
+    // Highland Mesa: the shepherd watches the Quarry smoke, and Senn races
+    // anyone who comes up the ridge road.
+    await enterMapAt(page, "hills_map", 3, 4, "right", 0.25);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "Shepherd Ilse",
+    );
+    await clickDialogueOption(page, /smoke over the quarry/i);
+    await page.waitForTimeout(450);
+    await page.locator("[data-overworld-dialogue-text]").click();
+    await page.waitForTimeout(450);
+    await expect(page.locator("[data-stats-quest-side]")).toContainText(
+      "Smoke Above The Quarry",
+    );
+
+    await enterMapAt(page, "hills_map", 10, 3, "right", 0.25);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "Climb-hand Senn",
+    );
+    await clickDialogueOption(page, /line it up/i);
+    await page.waitForTimeout(450);
+    await page.locator("[data-overworld-dialogue-text]").click();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-status-message]")).toContainText("Rider race");
+
+    // Long Light Depot: Petra wants the lanes cleared, and Nio races out front.
+    await enterMapAt(page, "long_light_depot", 10, 3, "right", 0.5);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "Ice-cutter Petra",
+    );
+    await clickDialogueOption(page, /keep the lanes clear/i);
+    await page.waitForTimeout(450);
+    await page.locator("[data-overworld-dialogue-text]").click();
+    await page.waitForTimeout(450);
+    await expect(page.locator("[data-stats-quest-side]")).toContainText(
+      "Clear The Depot Lanes",
+    );
+
+    await enterMapAt(page, "long_light_depot", 4, 3, "right", 0.5);
+    await page.keyboard.press("z");
+    await page.waitForTimeout(700);
+    await expect(page.locator("[data-overworld-dialogue-name]")).toContainText(
+      "Depot Runner Nio",
+    );
+    await clickDialogueOption(page, /line it up/i);
+    await page.waitForTimeout(450);
+    await page.locator("[data-overworld-dialogue-text]").click();
+    await page.waitForTimeout(900);
+    await expect(page.locator("[data-status-message]")).toContainText("Rider race");
+  });
+
   test("@smoke the inspector shows every part and runs a track", async ({ page }) => {
     await seedAndEnterWorld(page);
     await openPocketRanch(page, "herd");

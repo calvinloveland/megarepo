@@ -5,6 +5,7 @@ import { npcPositionAt } from "../../src/renderer/world/routines.js";
 import { VENUE_TERRAIN } from "../../src/renderer/circuit.js";
 import { WILD_TERRAIN_BY_MAP, wildTerrainFor } from "../../src/core/wild.js";
 import { DECOR_ITEMS } from "../../src/renderer/world/decor.js";
+import { SIDE_QUESTS } from "../../src/renderer/world/side-quests.js";
 import { inspectVehicle } from "../../src/shared/inspect.js";
 
 const MAP_LIST = Object.values(MAPS);
@@ -320,6 +321,39 @@ describe("world reachability", () => {
     expect(orchard!.tiles.flat()).toContain("vroomgrass");
     expect(isTilePassable("fence")).toBe(false);
     expect(orchard!.tiles.flat()).toContain("fence");
+  });
+
+  it("keeps the Highland Mesa and the Long Light Depot lived-in", () => {
+    // Both grounds used to be one working, one landmark and one giver each.
+    // They now carry a full cast: neighbours with menus, a local race, a local
+    // job, and at least two things to walk up to and read.
+    const grounds: Array<{ mapId: string; people: number; jobs: number; props: number }> = [
+      { mapId: "hills_map", people: 6, jobs: 3, props: 3 },
+      { mapId: "long_light_depot", people: 5, jobs: 3, props: 3 },
+    ];
+    for (const ground of grounds) {
+      const map = getMap(ground.mapId)!;
+      const onMap = map.npcs.filter((npc) => npc.x > 0 || npc.y > 0);
+      const props = onMap.filter(
+        (npc) => npc.sprite === "sign" || /^The\s|^A\s/.test(npc.name),
+      );
+      const people = onMap.length - props.length;
+      expect(people, `${ground.mapId} has only ${people} people`).toBeGreaterThanOrEqual(
+        ground.people,
+      );
+      const jobs = SIDE_QUESTS.filter((quest) => quest.mapId === ground.mapId);
+      expect(jobs.length, `${ground.mapId} has only ${jobs.length} jobs`).toBeGreaterThanOrEqual(
+        ground.jobs,
+      );
+      expect(props.length, `${ground.mapId} has only ${props.length} readables`).toBeGreaterThanOrEqual(
+        ground.props,
+      );
+      // A race and a local giver on each ground, not just a passing mention.
+      expect(
+        map.npcs.some((npc) => npc.dialogue?.onComplete === "trainer"),
+        `${ground.mapId} has nobody to race`,
+      ).toBe(true);
+    }
   });
 
   it("puts a save that predates the split somewhere it can stand", () => {

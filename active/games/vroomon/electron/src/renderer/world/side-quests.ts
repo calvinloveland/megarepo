@@ -210,6 +210,23 @@ export const SIDE_QUESTS: SideQuest[] = [
       "The vents eat light cars whole. Bring me a champion that runs twenty-six hundred on my Mesa and I will show you how the fast ones are laid out.",
   },
   {
+    // The shepherd watches the Quarry smoke from the high pasture; the walk
+    // down the road is the work.
+    id: "mesa-smoke",
+    title: "Smoke Above The Quarry",
+    giver: "Shepherd Ilse",
+    mapId: "hills_map",
+    acceptFlag: "quest-mesa-smoke-accepted",
+    objective: { kind: "visit", mapId: "rocky_map", label: "walk the Canyon Quarry" },
+    reward: {
+      wallet: 180,
+      feed: 2,
+      thanks: "You walked it. The crews are still burning spoil, then. I will sleep easier knowing the road below is open.",
+    },
+    offer:
+      "I watch the Quarry smoke from this ridge and it has gone quiet. Walk the Canyon Quarry road and tell me the crews are still working — I will pay for the walk.",
+  },
+  {
     // A schoolchild with an errand: the cheapest way to point a new player at
     // the Highlands is to have somebody who has never left town ask what is
     // up there.
@@ -246,6 +263,27 @@ export const SIDE_QUESTS: SideQuest[] = [
     },
     offer:
       "The Depot lives off what the drift gives up. Bring me four wild ones off the ice — any four, I am not fussy — and the lamps stay lit.",
+  },
+  {
+    // The ice-cutters need the lanes clear before a load can leave the Depot.
+    id: "depot-lanes",
+    title: "Clear The Depot Lanes",
+    giver: "Ice-cutter Petra",
+    mapId: "long_light_depot",
+    acceptFlag: "quest-depot-lanes-accepted",
+    objective: {
+      kind: "win-wild-on",
+      mapId: "long_light_depot",
+      count: 2,
+      label: "wild beaten at the Depot",
+    },
+    reward: {
+      wallet: 190,
+      feed: 2,
+      thanks: "Two off the lanes and the cut went out on time. Take this — the lamps are cheaper than the thanks.",
+    },
+    offer:
+      "Two wild ones beaten off the lanes here at the Depot and the cut can go out on time. They know the ruts better than any hauler — beat them on our own ground.",
   },
   {
     id: "quarry-shift",

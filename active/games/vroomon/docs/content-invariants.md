@@ -53,6 +53,15 @@ Two-way failure is what makes it a register rather than an allowlist: the list
 cannot rot into a lie, and adding to it is a decision somebody made rather than
 a default.
 
+## Thin places are a content invariant too
+
+"How many people live here?" is not a rule for every map — a waystation can be
+quiet — but a ground that is supposed to feel lived-in can be pinned at its
+floor: the Highland Mesa and the Long Light Depot now have a named minimum of
+people, jobs and readables, plus a local trainer. The check names the map and
+the shortage, so removing a neighbour or a job is a deliberate edit rather than
+a slow drift back to one keeper and a sign.
+
 ## Walk the player's path
 
 Data checks miss anything about the *journey*. Two signs had full dialogue and

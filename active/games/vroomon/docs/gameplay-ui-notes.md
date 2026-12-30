@@ -324,6 +324,7 @@ new entry that is not indexed here fails the suite.
 - [The first conditioned menu, and the job behind it (2026-09-21) ✅](#the-first-conditioned-menu-and-the-job-behind-it-2026-09-21)
 - [The wreck reads its own parts (2026-09-22) ✅](#the-wreck-reads-its-own-parts-2026-09-22)
 - [Odile rebuilds the wreck, and it races (2026-09-22) ✅](#odile-rebuilds-the-wreck-and-it-races-2026-09-22)
+- [The Mesa and the Depot get neighbours (2026-09-22) ✅](#the-mesa-and-the-depot-get-neighbours-2026-09-22)
 - [The last rule with no teacher: what the wild is *for* (2026-09-15) ✅](#the-last-rule-with-no-teacher-what-the-wild-is-for-2026-09-15)
 - [Six wrong assumptions in one test file (2026-09-15) ✅](#six-wrong-assumptions-in-one-test-file-2026-09-15)
 - [The wild table answers the question you came in with (2026-09-15) ✅](#the-wild-table-answers-the-question-you-came-in-with-2026-09-15)
@@ -4208,6 +4209,31 @@ The contract suite now covers the new rival automatically (car must drive,
 person must remember the last race), and a dialogue test walks the swap plus
 the race command; an e2e talks to Odile after payment and sees the rider race
 card.
+
+## The Mesa and the Depot get neighbours (2026-09-22) ✅
+
+The Highland Mesa and the Long Light Depot each used to be one working, one
+landmark and a job or two — thin next to the Salt Road and the Marrow Orchard.
+Both now carry a full cast:
+
+- **Highland Mesa** — **Shepherd Ilse** watches the Quarry smoke from the high
+  pasture and pays for *Smoke Above The Quarry* (walk the Canyon Quarry);
+  **Climb-hand Senn** races you on the ridge road with after-win/loss lines and
+  explains the Mesa's low, two-axle shape; **Mesa Porter Tob** hauls water up
+  from the Long Haul and knows what the two schools disagree about. New
+  readables: **The Summit Cairn** and **The Strong Vent**, beside the Ridge Vane.
+- **The Long Light Depot** — **Ice-cutter Petra** pays for *Clear The Depot
+  Lanes* (two wild beaten at the Depot); **Depot Runner Nio** races out front
+  and explains smooth ice driving; **Depot Hand Yara** keeps the kettle, ledger
+  and lamp oil, moving between the office and the bowser through the day. New
+  readables: **The Load Scale** and **The Last Milestone**, beside the Fuel
+  Bowser.
+
+Both new jobs are offered by someone standing on the ground where the work
+happens, both trainers have memories, and every new keeper is reachable at all
+hours. The content invariant now requires at least five people, three local
+jobs and three readable props on each ground — so neither can quietly thin out
+again.
 
 ## Outstanding gameplay/UI issues (identified, not yet fixed — design work)
 
