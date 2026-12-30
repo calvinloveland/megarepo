@@ -73,9 +73,9 @@
           hash = "sha256-i77fn0DOW/VjCzXY4mQbmtADQ2pFsju4zPM9iZNmmG8=";
         };
       };
-      piAgentHarnessVersion = "0.70.6";
-      piAgentHarnessSrcHash = "sha256-6ycYjAKqPbXkyzyGL+ZaJKfZGmZEDJxNA3WuGoK43qc=";
-      piAgentHarnessNpmDepsHash = "sha256-mEnM4xYMQDn2Xk5joOyacoLVVoKpHoBdAvLKtFcFRI4=";
+      piAgentHarnessVersion = "1.3.0";
+      piAgentHarnessSrcHash = "sha256-rieF6HC4GoyOHURRCle17gv8npdGeawvqq2kqr7j08A=";
+      piAgentHarnessNpmDepsHash = "sha256-acuSUlO1yeD4CePBSGRAZvAhKxtJAmT1xRMr3V2CNCk=";
 
       # Track github-copilot-cli ahead of nixpkgs while nixos-unstable lags.
       # Preserve the binary filename as "copilot" because the CLI
@@ -115,11 +115,12 @@
           pname = "pi-agent-harness";
           version = piAgentHarnessVersion;
           src = prev.fetchurl {
-            url = "https://registry.npmjs.org/@mariozechner/pi-coding-agent/-/pi-coding-agent-${piAgentHarnessVersion}.tgz";
+            url = "https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-${piAgentHarnessVersion}.tgz";
             hash = piAgentHarnessSrcHash;
           };
           postPatch = ''
             cp ${./pi-agent-harness-package-lock.json} package-lock.json
+            rm -f npm-shrinkwrap.json
           '';
           npmDepsHash = piAgentHarnessNpmDepsHash;
           dontNpmBuild = true;
