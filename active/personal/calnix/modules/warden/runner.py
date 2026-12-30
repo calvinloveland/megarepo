@@ -257,6 +257,11 @@ def main():
     parser.add_argument("--import", dest="use_import", action="store_true", help="Run checks via direct import (faster)")
     parser.add_argument("--json", action="store_true", help="Output JSON instead of human-readable")
     parser.add_argument("--list", action="store_true", help="List available checks")
+    parser.add_argument(
+        "--exit-zero",
+        action="store_true",
+        help="Always exit 0 after saving check results (used by systemd timers so a failing health check is not itself a failed unit)",
+    )
 
     args = parser.parse_args()
 
@@ -278,8 +283,8 @@ def main():
     else:
         print_summary(results)
 
-    # Exit with failure if any check failed
-    if any(r["status"] == "fail" for r in results.values()):
+    # Exit with failure if any check failed (unless running as a systemd check service).
+    if not args.exit_zero and any(r["status"] == "fail" for r in results.values()):
         sys.exit(1)
 
 

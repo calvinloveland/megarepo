@@ -393,7 +393,7 @@ in
             };
             serviceConfig = {
               Type = "oneshot";
-              ExecStart = "${runChecks} --check ${checkName}";
+              ExecStart = "${runChecks} --exit-zero --check ${checkName}";
               User = "warden";
               Group = "warden";
               NoNewPrivileges = true;
