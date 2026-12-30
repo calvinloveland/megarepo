@@ -112,8 +112,8 @@ in
       wants = [ "network-online.target" ];
       unitConfig.StartLimitIntervalSec = 0;
       serviceConfig = {
-        Restart = "always";
-        RestartSec = 3;
+        Restart = lib.mkForce "always";
+        RestartSec = lib.mkForce 3;
       };
     };
   };
