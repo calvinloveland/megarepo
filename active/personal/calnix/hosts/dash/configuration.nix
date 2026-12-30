@@ -23,6 +23,9 @@
   hardware.enableAllFirmware = true;
 
   networking.hostName = "dash";
+  networking.networkmanager.enable = true;
+
+  environment.systemPackages = with pkgs; [ iw usbutils ];
   networking.hosts = {
     dash = [ "192.168.1.201" ];
   };

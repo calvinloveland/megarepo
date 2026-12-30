@@ -10,7 +10,8 @@ in
   config = lib.mkIf cfg.enable {
     boot.extraModulePackages = [ driver ];
     boot.kernelModules = [ "aic_load_fw" "aic8800_fdrv" ];
-    hardware.firmware = [ driver ];
+    # Raw (uncompressed) firmware for direct-open driver path /etc/aic8800-fw
+    environment.etc."aic8800-fw".source = "${driver}/lib/firmware";
 
     # AIC8800 USB adapters initially expose a tiny read-only mass-storage
     # "driver CD" (aicsemi Aic MSC). Ejecting it switches the adapter into
