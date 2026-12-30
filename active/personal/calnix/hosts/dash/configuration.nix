@@ -8,7 +8,10 @@
   imports = [
     ./hardware-configuration.nix
     ../../modules/base.nix
+    ../../modules/dash-status.nix
   ];
+
+  calnix.dashStatus.enable = true;
 
   documentation.enable = false;
   documentation.man.enable = lib.mkForce false;
@@ -64,7 +67,9 @@
 
     autoRemediate.enable = true;
     pi.enable = true;
-    pi.autopilot.enable = true;
+    # No Pi API credentials provisioned on dash yet; keep the unit disabled so
+    # systemd-health stays green until credentials are configured.
+    pi.autopilot.enable = false;
     peerApi.enable = true;
 
     peers = {

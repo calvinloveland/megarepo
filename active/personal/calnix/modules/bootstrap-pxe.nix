@@ -104,5 +104,17 @@ in
     networking.firewall = {
       allowedUDPPorts = [ 67 69 4011 ];
     };
+
+    # WiFi can come up after dnsmasq's initial start at boot; keep retrying
+    # instead of hitting the systemd start limit.
+    systemd.services.dnsmasq = {
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      unitConfig.StartLimitIntervalSec = 0;
+      serviceConfig = {
+        Restart = "always";
+        RestartSec = 3;
+      };
+    };
   };
 }
