@@ -327,15 +327,10 @@ def save_peer_status(
     """Cache the last-known status of a peer Warden."""
     peer_file = peers_dir_path(state_dir) / f"{peer_name}.json"
     atomic_write_json(peer_file, status)
-
-    state = load_state(state_dir)
-    state.setdefault("peers", {})
-    state["peers"][peer_name] = {
-        "last_seen": status.get("timestamp", utc_now()),
-        "status": status.get("status", "unknown"),
-        "summary": status.get("summary", ""),
-    }
-    save_state(state, state_dir)
+    # Do not rewrite state.json here: peer status alerts arrive frequently
+    # (every minute from each host) and concurrent read-modify-write of
+    # state.json would clobber check results and peer data.  The peer cache
+    # directory is the source of truth; wardenctl/wardend read it directly.
 
 
 def load_peer_status(

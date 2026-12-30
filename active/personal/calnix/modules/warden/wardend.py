@@ -245,6 +245,11 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
         body = self._read_body()
         # Cache the peer's status
         peer_host = self.headers.get("X-Warden-Host", body.get("hostname", "unknown"))
+        previous = load_peer_status(peer_host) or {}
+        changed = (
+            previous.get("status") != body.get("status", "unknown")
+            or previous.get("summary") != body.get("summary", "")
+        )
         save_peer_status(peer_host, {
             "status": body.get("status", "unknown"),
             "summary": body.get("summary", ""),
@@ -252,12 +257,13 @@ class WardenHTTPHandler(http.server.BaseHTTPRequestHandler):
             "source": "alert",
             "data": body,
         })
-        append_event({
-            "type": "peer",
-            "peer": peer_host,
-            "event": "alert_received",
-            "payload": body,
-        })
+        if changed:
+            append_event({
+                "type": "peer",
+                "peer": peer_host,
+                "event": "alert_received",
+                "payload": body,
+            })
         self._send_json({"status": "acknowledged", "peer": peer_host})
 
     def _handle_backup(self, action: str) -> None:

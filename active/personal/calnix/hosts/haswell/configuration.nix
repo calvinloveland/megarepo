@@ -123,7 +123,9 @@
 
     # Pi integration — loads pi-warden extension automatically
     pi.enable = true;
-    pi.autopilot.enable = true;  # Persistent headless Warden agent
+    # Pi autopilot credentials are not provisioned on haswell yet; keep disabled
+    # so the periodic unit does not mark the host degraded.
+    pi.autopilot.enable = false;
 
     # Peer API — enables other wardens to query this host
     peerApi.enable = true;

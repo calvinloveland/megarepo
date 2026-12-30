@@ -41,10 +41,23 @@ def get_config() -> dict[str, Any]:
 
 
 def _get_running_system_build_time() -> float | None:
-    """Get the build time of the running NixOS system derivation.
+    """Get the switch/activation time of the running NixOS system.
 
-    Nix store paths have mtime=1 for reproducibility, so we parse the
-    version string (e.g. '26.05.20260515.d233902') for the date."""
+    The /nix/var/nix/profiles/system symlink is rewritten on every
+    nixos-rebuild switch and its own mtime is the activation time.  This is
+    much more accurate than parsing the nixpkgs revision date out of
+    nixos-version, which made every host look months out of date whenever
+    /etc/nixos files were older than the nixpkgs snapshot date.
+    """
+    for profile_link in ("/nix/var/nix/profiles/system", "/run/current-system"):
+        try:
+            mtime = os.lstat(profile_link).st_mtime
+            if mtime > 0:
+                return mtime
+        except OSError:
+            continue
+
+    # Fallback: parse the nixos-version date.
     try:
         result = subprocess.run(
             ["nixos-version"],

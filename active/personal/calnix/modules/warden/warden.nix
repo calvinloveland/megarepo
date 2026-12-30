@@ -585,7 +585,7 @@ in
                   /home/calvin/megarepo/active/personal/calnix \
                   /home/calvin/calnix
                 do
-                  if [ -e "$flake_dir/flake.nix" ]; then
+                  if ${pkgs.sudo}/bin/sudo ${pkgs.coreutils}/bin/test -e "$flake_dir/flake.nix"; then
                     exec ${pkgs.sudo}/bin/sudo ${pkgs.nixos-rebuild}/bin/nixos-rebuild switch --flake "$flake_dir#$host"
                   fi
                 done
@@ -709,9 +709,13 @@ in
               '';
               autopilotCmd = pkgs.writeShellScript "warden-pi-autopilot" ''
                 set -euo pipefail
+                autopilotExtDir="$(mktemp -d)"
+                trap "rm -rf $autopilotExtDir" EXIT
+                cp ${./../../pi-packages/pi-autopilot-complete/extensions/autopilot-complete.ts} "$autopilotExtDir/autopilot-complete.ts"
+                cp ${./../../pi-packages/pi-autopilot-complete/extensions/autopilot-mode-state.mjs} "$autopilotExtDir/autopilot-mode-state.mjs"
                 exec ${pkgs.pi-agent-harness}/bin/pi -p \
                   --no-extensions \
-                  -e ${./../../pi-packages/pi-autopilot-complete/extensions/autopilot-complete.ts} \
+                  -e "$autopilotExtDir/autopilot-complete.ts" \
                   -e ${./../../pi-packages/pi-warden/extensions/warden.ts} \
                   --system-prompt ${wardenSystemPrompt} \
                   --model ${cfg.pi.autopilot.model} \

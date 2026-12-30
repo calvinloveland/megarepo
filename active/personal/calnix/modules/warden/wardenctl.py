@@ -114,8 +114,14 @@ def cmd_status(args: argparse.Namespace) -> None:
                 last = repo.get("last_success", "")[0:19] if repo.get("last_success") else "never"
                 print(f"    {name}: last success {last}, {repo.get('snapshots', 0)} snapshots")
 
-    # Peers
-    peers = state.get("peers", {})
+    # Peers (read the peer cache directory; state.json no longer stores peers)
+    peers = {}
+    for name in list_peers():
+        cached = load_peer_status(name) or {}
+        peers[name] = {
+            "status": cached.get("status", "unknown"),
+            "last_seen": cached.get("timestamp", ""),
+        }
     if peers:
         print("\nPeers:")
         for name, peer in sorted(peers.items()):
