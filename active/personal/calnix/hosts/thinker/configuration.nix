@@ -90,7 +90,7 @@
       interval = "*:0/5";
     };
     pi.enable = true;
-    pi.autopilot.enable = true;
+    pi.autopilot.enable = false;
     peerApi.enable = true;
 
     peers = {
