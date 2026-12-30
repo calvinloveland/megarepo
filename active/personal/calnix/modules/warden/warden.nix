@@ -844,7 +844,7 @@ in
             wantedBy = [ "timers.target" ];
             timerConfig = {
               OnCalendar = cfg.pi.autopilot.interval;
-              Persistent = true;
+              Persistent = false;
               RandomizedDelaySec = "60";
             };
           };
