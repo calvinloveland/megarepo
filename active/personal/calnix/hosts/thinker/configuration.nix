@@ -101,6 +101,8 @@
         interval = "*:0/2";
       };
       system-config = {
+        # Needs read access to the flake tree for change detection
+        protectHome = "read-only";
         enable = true;
         interval = "daily";
         thresholds = { warn_days = 1; fail_days = 7; };
