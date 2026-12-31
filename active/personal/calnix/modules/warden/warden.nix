@@ -61,7 +61,10 @@ let
   # Check runner (used by systemd timer)
   runChecks = pkgs.writeShellScript "warden-run-checks" ''
     export WARDEN_STATE_DIR=${cfg.stateDir}
-    ${pkgs.python3}/bin/python3 ${wardenSource}/runner.py "$@"
+    # Check services run with a minimal systemd PATH; expose lm_sensors here so
+    # the temperature check can actually find `sensors`.
+    export PATH=${pkgs.lm_sensors}/bin:${pkgs.python3}/bin:$PATH
+    exec ${pkgs.python3}/bin/python3 ${wardenSource}/runner.py "$@"
   '';
 
   # Format state dir as tmpfiles rules
