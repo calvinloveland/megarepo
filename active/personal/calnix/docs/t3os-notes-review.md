@@ -8,6 +8,38 @@ sudo/bash, kernel-panic auto-reboot, watchdog, no sleep, per-agent RAM caps, and
 
 Audit date: 2026-12-31, against live hosts 1337book / thinker / dash / haswell and this repo.
 
+## Rollout status (2026-12-31)
+
+Implemented in the repo (megarepo calnix: `modules/agent.nix`, `modules/base.nix`,
+`hosts/{1337book,thinker,dash,haswell}/configuration.nix`):
+
+- `agent-<hostname>` account per host — bash shell, key-only ssh (mesh keys), linger,
+  NOPASSWD sudo, extra groups (video/render/audio/input/dialout/networkmanager/warden),
+  plus an `agent-run` wrapper that runs a command in a transient user scope capped at 8G
+  (`AGENT_MEMORY_MAX` overrides).
+- base hardening: `kernel.panic=10`, `kernel.panic_on_oops=1`, `softdog` module,
+  `RuntimeWatchdogSec=1min`, `RebootWatchdogSec=10min`.
+- servers (thinker/dash/haswell): logind ignore lid/suspend/idle, cpufreq `performance`.
+- all hosts: warden `tailscale` check + auto-remediate interval 2 min (was 5).
+- base packages: `sqlite`, `ffmpeg`, `imagemagick`.
+
+State per host (verified with `~/calnix-rollout.sh verify <host>`):
+
+| Host | Tree patched | Rebuilt | Verified |
+|---|---|---|---|
+| 1337book | `~/calnix` (via existing `warden-rebuild` helper) | yes, 2026-12-31 | all checks pass |
+| dash | `/home/calvin/calnix` | pending (needs one `sudo nixos-rebuild switch`) | — |
+| thinker | `/home/calvin/code/megarepo/active/personal/calnix` | pending | — |
+| haswell | `/home/calvin/code/megarepo/active/personal/calnix` | pending | — |
+
+Remaining rollout: `~/calnix-rollout.sh all` (asks for the sudo password on each remote host,
+verifies, and stops on the first failure). After a host has its first rebuild its
+`agent-<host>` login can rebuild it non-interactively:
+`ssh agent-dash@dash 'sudo -n nixos-rebuild switch --flake /home/calvin/calnix#dash'`.
+
+Still open (not part of this rollout): connectivity check beyond `tailscale` daemon state,
+playwright install, and the haswell/thinker nixpkgs catch-up (kernel drift).
+
 ## TL;DR
 
 Already aligned (no change): `/tmp` is on disk (not tmpfs) on all hosts; AppArmor is off
