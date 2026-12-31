@@ -44,7 +44,7 @@ def _query_peer_disk(host: str, port: int = 9090) -> dict[str, Any] | None:
     url = f"http://{host}:{port}/warden/check/disk-usage"
     try:
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=3) as resp:
             return json.loads(resp.read())
     except Exception:
         return None
