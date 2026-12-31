@@ -39,15 +39,6 @@
     options = "--delete-older-than 14d";
   };
 
-  # TEMP-REMOTE-SUDO: remove after thinker maintenance/rebuild.
-  security.sudo.extraRules = [{
-    users = [ "calvin" ];
-    commands = [{
-      command = "ALL";
-      options = [ "NOPASSWD" ];
-    }];
-  }];
-
   # Hostname
   networking.hostName = "thinker";
 
