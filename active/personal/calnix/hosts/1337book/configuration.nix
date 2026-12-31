@@ -34,6 +34,9 @@
   # Hostname
   networking.hostName = "1337book";
 
+  # Dedicated agent account (bash, key-only ssh, NOPASSWD sudo).
+  calnix.agent.enable = true;
+
   # KiCad EDA for PCB design
   environment.systemPackages = with pkgs; [ kicad ];
 
@@ -100,7 +103,7 @@
       };
       tailscale = {
         enable = true;
-        interval = "*:0/5";
+        interval = "*:0/2";
       };
       system-config = {
         enable = true;

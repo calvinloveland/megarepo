@@ -138,11 +138,27 @@ let
 in
 {
   imports = [
+    ./agent.nix
     ./calnix.nix
     ./k33p-daemon.nix
     ./remote-access.nix
     ./warden/warden.nix
   ];
+
+  # Unattended hosts should come back after a kernel panic instead of hanging.
+  # See docs/t3os-notes-review.md (item 2).
+  boot.kernel.sysctl = {
+    "kernel.panic" = 10;
+    "kernel.panic_on_oops" = 1;
+  };
+
+  # Arm a watchdog so a hard hang reboots. Hosts with a hardware watchdog
+  # (iTCO_wdt, SP5100 TCO, intel_oc_wdt) use it; softdog covers the rest.
+  boot.kernelModules = [ "softdog" ];
+  systemd.settings.Manager = {
+    RuntimeWatchdogSec = "1min";
+    RebootWatchdogSec = "10min";
+  };
 
   # Enable parallel building for faster compilation
   nix.settings = {
@@ -202,6 +218,9 @@ in
 
     # Search and file tools
     ripgrep # fast grep search
+    sqlite # sqlite3 CLI (agent-expected tooling, see t3os review)
+    ffmpeg # media inspection/transcoding
+    imagemagick # convert/magick image tooling
     file
     which
     tree

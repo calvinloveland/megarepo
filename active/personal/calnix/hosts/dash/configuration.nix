@@ -23,6 +23,21 @@
   hardware.enableAllFirmware = true;
 
   networking.hostName = "dash";
+
+  # Dedicated agent account (bash, key-only ssh, NOPASSWD sudo).
+  calnix.agent.enable = true;
+
+  # Always-on server: never suspend on idle, keep the CPU out of powersave
+  # (see docs/t3os-notes-review.md #4, #5).
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+    HandleSuspendKey = "ignore";
+    HandleHibernateKey = "ignore";
+    IdleAction = "ignore";
+  };
+  powerManagement.cpuFreqGovernor = "performance";
   networking.networkmanager.enable = true;
 
   environment.systemPackages = with pkgs; [ iw usbutils ];
@@ -65,7 +80,7 @@
       };
       tailscale = {
         enable = true;
-        interval = "*:0/5";
+        interval = "*:0/2";
       };
       system-config = {
         enable = true;
