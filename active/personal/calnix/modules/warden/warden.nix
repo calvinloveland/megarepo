@@ -612,8 +612,8 @@ in
                   /home/calvin/megarepo/active/personal/calnix \
                   /home/calvin/calnix
                 do
-                  if ${pkgs.sudo}/bin/sudo ${pkgs.coreutils}/bin/test -e "$flake_dir/flake.nix"; then
-                    exec ${pkgs.sudo}/bin/sudo ${pkgs.nixos-rebuild}/bin/nixos-rebuild switch --flake "$flake_dir#$host"
+                  if /run/wrappers/bin/sudo ${pkgs.coreutils}/bin/test -e "$flake_dir/flake.nix"; then
+                    exec /run/wrappers/bin/sudo ${pkgs.nixos-rebuild}/bin/nixos-rebuild switch --flake "$flake_dir#$host"
                   fi
                 done
                 echo "warden-rebuild: no calnix flake path found" >&2
